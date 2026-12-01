@@ -319,6 +319,9 @@ android {
         val signConfig = signingConfigs.getByName("test")
 
         getByName("release") {
+            // Tony's build: installs next to the official app instead of clashing with it.
+            applicationIdSuffix = ".tony"
+            manifestPlaceholders["APP_NAME"] = "PMF Tony"
             isMinifyEnabled = proguardEnable
             isShrinkResources = proguardEnable
             proguardFiles("core-rules.pro")

@@ -17,6 +17,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +62,7 @@ import top.kagg886.pmf.copyImageToClipboard
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.shareFile
 import top.kagg886.pmf.ui.component.icon.Copy
+import top.kagg886.pmf.ui.component.icon.Download
 import top.kagg886.pmf.ui.component.icon.Save
 import top.kagg886.pmf.util.UGOIRA_SCHEME
 import top.kagg886.pmf.util.getString
@@ -75,12 +78,16 @@ fun ImagePreviewer(
     data: List<Uri>,
     startIndex: Int = 0,
     modifier: Modifier = Modifier,
+    // When set, long-press and the download arrow save the page's original right away instead of asking where.
+    onQuickSave: ((page: Int, snack: SnackbarHostState) -> Unit)? = null,
 ) = Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
 ) {
     val pagerState = rememberPagerState(startIndex) { data.size }
     val ctx = LocalPlatformContext.current
+    // The app's own snackbar sits behind this full-screen dialog, so the preview shows its own.
+    val previewSnack = remember { SnackbarHostState() }
     Box {
         HorizontalPager(
             state = pagerState,
@@ -136,6 +143,11 @@ fun ImagePreviewer(
                             Icon(Save, null)
                         },
                         onClick = {
+                            if (onQuickSave != null) {
+                                onQuickSave(pagerState.currentPage, previewSnack)
+                                showBottomDialog = false
+                                return@SettingsMenuLink
+                            }
                             scope.launch {
                                 val key = data[pagerState.currentPage].toString()
                                 val isGif = key.startsWith(UGOIRA_SCHEME)
@@ -233,7 +245,13 @@ fun ImagePreviewer(
                             if (offset !in state.transformedContentBounds) onDismiss()
                         },
                         onLongClick = { offset ->
-                            if (offset in state.transformedContentBounds) showBottomDialog = true
+                            if (offset in state.transformedContentBounds) {
+                                if (onQuickSave != null) {
+                                    onQuickSave(pagerState.currentPage, previewSnack)
+                                } else {
+                                    showBottomDialog = true
+                                }
+                            }
                         },
                     ),
             )
@@ -279,8 +297,16 @@ fun ImagePreviewer(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
                 }
+                if (onQuickSave != null) {
+                    Spacer(Modifier.width(5.dp))
+                    IconButton(onClick = { onQuickSave(pagerState.currentPage, previewSnack) }) {
+                        Icon(Download, contentDescription = "Save original")
+                    }
+                }
             }
         }
+
+        SnackbarHost(previewSnack, modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp))
     }
 }
 

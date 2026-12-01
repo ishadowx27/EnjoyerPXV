@@ -1,5 +1,7 @@
 package top.kagg886.pmf.ui.util
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -7,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -22,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,11 +45,13 @@ import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.collapsable.v3.LocalConnectedStateKey
 import top.kagg886.pmf.ui.component.collapsable.v3.nestedScrollWorkaround
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
+import top.kagg886.pmf.ui.component.icon.Download
 import top.kagg886.pmf.ui.component.icon.R18
 import top.kagg886.pmf.ui.component.icon.R18G
 import top.kagg886.pmf.ui.component.icon.Robot
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
+import top.kagg886.pmf.util.rememberQuickSave
 import top.kagg886.pmf.util.stringResource
 
 @Composable
@@ -52,9 +60,11 @@ fun IllustFetchScreen(model: IllustFetchViewModel) {
     IllustFetchContent0(state, model)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchViewModel) {
     val scope = rememberCoroutineScope()
+    val quickSave = rememberQuickSave()
     val data = model.data.collectAsLazyPagingItems()
     when {
         !data.loadState.isIdle && data.itemCount == 0 -> Loading()
@@ -111,18 +121,24 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                         val item = data[i]!!
                         Box(modifier = Modifier.padding(5.dp)) {
                             Card(
-                                modifier = Modifier.fillMaxSize(),
-                                onClick = {
-                                    val startIndex = (i - 10).coerceAtLeast(0)
-                                    val endIndex = (i + 10).coerceAtMost(data.itemCount - 1)
-                                    val todos = data.itemSnapshotList.items.subList(startIndex, endIndex + 1)
-                                    model.performClick(
-                                        item,
-                                        i - startIndex,
-                                        // endIndex is exclusive, we should include it.
-                                        todos,
-                                    )
-                                },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CardDefaults.shape)
+                                    .combinedClickable(
+                                        onClick = {
+                                            val startIndex = (i - 10).coerceAtLeast(0)
+                                            val endIndex = (i + 10).coerceAtMost(data.itemCount - 1)
+                                            val todos = data.itemSnapshotList.items.subList(startIndex, endIndex + 1)
+                                            model.performClick(
+                                                item,
+                                                i - startIndex,
+                                                // endIndex is exclusive, we should include it.
+                                                todos,
+                                            )
+                                        },
+                                        // Long-press saves the original straight away.
+                                        onLongClick = { quickSave(item, null) },
+                                    ),
                             ) {
                                 AsyncImage(
                                     model = item.imageUrls.content,
@@ -172,6 +188,14 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                                         betterFavoriteDialog = false
                                     },
                                 )
+                            }
+
+                            // One-tap save of the original upload (GIF for ugoira).
+                            FilledTonalIconButton(
+                                onClick = { quickSave(item, null) },
+                                modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(32.dp),
+                            ) {
+                                Icon(Download, contentDescription = "Save original", modifier = Modifier.size(18.dp))
                             }
 
                             FavoriteButton(

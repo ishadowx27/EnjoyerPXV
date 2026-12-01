@@ -1,6 +1,8 @@
 package top.kagg886.pmf.ui.route.main.detail.illust
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -46,7 +48,6 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.filepicker.FilePicker
 import top.kagg886.filepicker.openFileSaver
 import top.kagg886.pixko.module.illust.Illust
-import top.kagg886.pixko.module.illust.IllustImagesType
 import top.kagg886.pixko.module.illust.get
 import top.kagg886.pixko.module.search.SearchSort
 import top.kagg886.pixko.module.search.SearchTarget
@@ -205,6 +206,15 @@ private fun IllustTopAppBar(
                     text = { Text(stringResource(Res.string.show_original_image)) },
                     onClick = onOriginImageRequest,
                 )
+
+                val downloadModel = globalViewModel<DownloadScreenModel>()
+                DropdownMenuItem(
+                    text = { Text("Add to download list") },
+                    onClick = {
+                        downloadModel.startIllustDownload(illust)
+                        enabled = false
+                    },
+                )
             }
             if (!useWideScreenMode) {
                 IconButton(
@@ -308,6 +318,7 @@ private fun IllustDetail(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun IllustPreview(
     state: IllustDetailViewState.Success,
@@ -316,6 +327,7 @@ private fun IllustPreview(
 ) {
     val stack = LocalNavBackStack.current
     val illust = state.illust
+    val quickSave = rememberQuickSave()
     Box(modifier = Modifier.fillMaxSize()) {
         val scroll = rememberLazyListState()
 
@@ -335,6 +347,7 @@ private fun IllustPreview(
                 data = state.data, // preview should be show all
                 modifier = Modifier.fillMaxSize(),
                 startIndex = startIndex,
+                onQuickSave = { page, snack -> QuickSave.launch(illust, page, snack) },
             )
         }
 
@@ -394,10 +407,14 @@ private fun IllustPreview(
                                         }
                                     }
                                 }
-                                .clickable {
-                                    startIndex = i
-                                    preview = true
-                                },
+                                .combinedClickable(
+                                    onClick = {
+                                        startIndex = i
+                                        preview = true
+                                    },
+                                    // Long-press saves this page's original (GIF for ugoira) right away.
+                                    onLongClick = { quickSave(illust, i) },
+                                ),
                         )
 
                         is State.Loading -> Box(
@@ -634,13 +651,11 @@ private fun IllustPreview(
                                     }
                                     RollingNumber(illust.totalBookmarks)
                                 }
-                                val downloadModel = globalViewModel<DownloadScreenModel>()
+                                val quickSave = rememberQuickSave()
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    // One tap saves every page's original (GIF for ugoira) to the remembered folder.
                                     IconButton(
-                                        onClick = {
-                                            downloadModel.startIllustDownload(illust)
-                                        },
-                                        enabled = illust.contentImages[IllustImagesType.ORIGIN] != null,
+                                        onClick = { quickSave(illust, null) },
                                         modifier = Modifier.size(30.dp),
                                     ) {
                                         Icon(Download, null)

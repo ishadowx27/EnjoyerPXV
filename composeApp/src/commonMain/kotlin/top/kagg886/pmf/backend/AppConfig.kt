@@ -48,6 +48,10 @@ object AppConfig : Settings by SystemConfig.getConfig("app") {
 
     var downloadUri by string("download_root_uri", "")
 
+    // One-tap save: the folder is picked once and remembered here.
+    var quickSaveUri by string("quick_save_uri", "")
+    var quickSaveAlwaysAsk by boolean("quick_save_always_ask", false)
+
     var watchLaterRemoveDaysBefore by int("water_later_remove_days_before", 0)
     var watchLaterRemoveWhenClick by boolean("water_later_remove_when_click", false)
 

@@ -2,7 +2,10 @@ package top.kagg886.pmf
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,10 +28,28 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private var lastBackAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         FilePicker.init(this)
+        // Registered first, so it only runs when no screen handles Back itself: it steps back to the previous screen,
+        // and on the first screen asks for a second Back before leaving, so a stray gesture never closes the app.
+        onBackPressedDispatcher.addCallback(this) {
+            val stack = RootBackStack.current
+            if (stack != null && stack.size > 1) {
+                stack.removeLastOrNull()
+                return@addCallback
+            }
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastBackAt < 2000) {
+                finish()
+            } else {
+                lastBackAt = now
+                Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+            }
+        }
         setContent {
             CompositionLocalProvider(
                 LocalKeyStateFlow provides flow,

@@ -34,6 +34,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -196,6 +197,11 @@ import top.kagg886.pmf.util.stringResource
 import top.kagg886.pmf.util.toColorScheme
 import top.kagg886.wvbridge.util.LoggerReceiver
 
+/** The app's screen history, so Android's back fallback can step back through screens. */
+object RootBackStack {
+    var current: NavBackStack<NavKey>? = null
+}
+
 val LocalNavBackStack = compositionLocalOf<NavBackStack<NavKey>> {
     error("not provided")
 }
@@ -272,6 +278,10 @@ fun App(start: NavKey = WelcomeRoute) {
                 color = MaterialTheme.colorScheme.background,
             ) {
                 val stack = rememberNavBackStack(config, start)
+                DisposableEffect(stack) {
+                    RootBackStack.current = stack
+                    onDispose { if (RootBackStack.current === stack) RootBackStack.current = null }
+                }
                 CompositionLocalProvider(
                     LocalNavBackStack provides stack,
                     LocalUriHandler provides rememberSupportPixivNavigateUriHandler(stack),

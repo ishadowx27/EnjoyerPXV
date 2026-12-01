@@ -77,6 +77,7 @@ import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
 import top.kagg886.pmf.ui.util.useWideScreenMode
 import top.kagg886.pmf.ui.util.withLink
 import top.kagg886.pmf.util.ComposeI18N
+import top.kagg886.pmf.util.QuickSave
 import top.kagg886.pmf.util.SerializedTheme
 import top.kagg886.pmf.util.b
 import top.kagg886.pmf.util.deleteRecursively
@@ -483,6 +484,32 @@ fun SettingScreen() {
                         }
                     }
                 },
+            )
+
+            // One-tap save: where originals and GIFs go when you tap the download arrow or long-press a picture.
+            var quickSaveUri by remember { mutableStateOf(AppConfig.quickSaveUri) }
+            SettingsMenuLink(
+                title = { Text("One-tap save folder") },
+                enabled = platform !is Platform.Apple,
+                subtitle = {
+                    Text(if (quickSaveUri.isEmpty()) "Not chosen yet (you'll be asked on the first save)" else "Remembered. Tap to change")
+                },
+                onClick = {
+                    scope.launch {
+                        if (QuickSave.chooseFolder()) quickSaveUri = AppConfig.quickSaveUri
+                    }
+                },
+            )
+
+            var quickSaveAlwaysAsk by remember { mutableStateOf(AppConfig.quickSaveAlwaysAsk) }
+            LaunchedEffect(quickSaveAlwaysAsk) {
+                AppConfig.quickSaveAlwaysAsk = quickSaveAlwaysAsk
+            }
+            SettingsSwitch(
+                state = quickSaveAlwaysAsk,
+                title = { Text("Ask for a folder on every save") },
+                subtitle = { Text("Off: one-tap saves always go to the remembered folder") },
+                onCheckedChange = { quickSaveAlwaysAsk = it },
             )
         }
         SettingsGroup(title = { Text(stringResource(Res.string.watch_later)) }) {
