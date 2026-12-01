@@ -1,17 +1,148 @@
 package top.kagg886.pmf.ui.route.main.recommend
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import org.koin.core.component.inject
+import top.kagg886.pixko.module.illust.Illust
+import top.kagg886.pixko.module.illust.IllustResult
 import top.kagg886.pixko.module.illust.getRecommendIllust
 import top.kagg886.pixko.module.illust.getRecommendIllustNext
+import top.kagg886.pixko.module.search.SearchSort
+import top.kagg886.pixko.module.search.SearchTarget
+import top.kagg886.pixko.module.search.searchIllust
+import top.kagg886.pixko.module.user.getAllFavoriteTags
+import top.kagg886.pixko.module.user.getUserLikeIllust
+import top.kagg886.pmf.backend.database.AppDatabase
+import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.ui.util.IllustFetchViewModel
 import top.kagg886.pmf.ui.util.flowOf
-import top.kagg886.pmf.ui.util.next
+import top.kagg886.pmf.ui.util.page
+import top.kagg886.pmf.util.logger
 
+/**
+ * Home feed: Pixiv's own personal recommendations (the same engine as pixiv.net/illustrations, built from your
+ * bookmarks, likes, views and follows) mixed with works for the tags you search most, the tags of pictures you
+ * bookmarked recently and your own bookmark tags. Safe and R-18 works are mixed alike, as far as your Pixiv account's
+ * viewing settings and the app's filters allow.
+ */
 class RecommendIllustViewModel : IllustFetchViewModel() {
+    private val database by inject<AppDatabase>()
+
+    private var recommendCursor: IllustResult? = null
+    private var recommendDone = false
+    private var seeds: List<String> = emptyList()
+
     override fun source() = flowOf(30) { params ->
-        params.next(
-            { client.getRecommendIllust() },
-            { ctx -> client.getRecommendIllustNext(ctx) },
-            { ctx -> ctx.illusts },
-        )
+        params.page { i -> mixPage(i) }
+    }
+
+    private suspend fun mixPage(page: Int): List<Illust> = coroutineScope {
+        if (page == 1) {
+            recommendCursor = null
+            recommendDone = false
+            seeds = runCatching { buildSeeds() }.getOrElse {
+                logger.w("could not collect home feed tags", it)
+                emptyList()
+            }
+            logger.i("home feed tags: $seeds")
+        }
+
+        val recommended = async { nextRecommended(page) }
+
+        // Two of your tags per page, taking turns through the list; each pass through the list goes one page deeper.
+        val searched = if (seeds.isEmpty()) {
+            emptyList()
+        } else {
+            val first = (page - 1) * SEEDS_PER_PAGE
+            (first until first + SEEDS_PER_PAGE).map { n ->
+                val word = seeds[n % seeds.size]
+                val depth = n / seeds.size
+                async { searchSeed(word, depth) }
+            }
+        }
+
+        val mixed = recommended.await() + searched.awaitAll().flatten()
+        mixed.shuffled()
+    }
+
+    private suspend fun nextRecommended(page: Int): List<Illust> {
+        if (recommendDone) return emptyList()
+        return runCatching {
+            val result = if (page == 1) client.getRecommendIllust() else recommendCursor?.let { client.getRecommendIllustNext(it) }
+            if (result == null) recommendDone = true
+            recommendCursor = result
+            result?.illusts.orEmpty()
+        }.getOrElse {
+            logger.w("recommended works failed to load", it)
+            emptyList()
+        }
+    }
+
+    // Depth 0: the tag's popular works; deeper: its newest works, page by page.
+    private suspend fun searchSeed(word: String, depth: Int): List<Illust> = runCatching {
+        client.searchIllust(word) {
+            searchTarget = SearchTarget.PARTIAL_MATCH_FOR_TAGS
+            sort = if (depth == 0) SearchSort.POPULAR_DESC else SearchSort.DATE_DESC
+            page = if (depth == 0) 1 else depth
+        }.take(PER_SEED)
+    }.getOrElse {
+        logger.w("home feed search for '$word' failed", it)
+        emptyList()
+    }
+
+    /** Your tags, most important first: searched most, tags of recent bookmarks, then your own bookmark tags. */
+    private suspend fun buildSeeds(): List<String> = coroutineScope {
+        val searchedTerms = async {
+            runCatching {
+                database.searchHistoryDAO().allFlow().first()
+                    .map { it.keyword.joinToString(" ").trim() }
+                    .filter { it.isNotEmpty() }
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedByDescending { it.value }
+                    .map { it.key }
+                    .take(6)
+            }.getOrDefault(emptyList())
+        }
+        val userId = PixivConfig.pixiv_user?.userId
+        val recentlyLikedTags = async {
+            if (userId == null) return@async emptyList()
+            runCatching {
+                client.getUserLikeIllust(userId).illusts
+                    .take(30)
+                    .flatMap { illust -> illust.tags.map { it.name } }
+                    .filterNot { it in IGNORED_TAGS }
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedByDescending { it.value }
+                    .map { it.key }
+                    .take(6)
+            }.getOrDefault(emptyList())
+        }
+        val bookmarkTags = async {
+            runCatching {
+                client.getAllFavoriteTags()
+                    .sortedByDescending { it.count }
+                    .map { it.name }
+                    .filterNot { it in IGNORED_TAGS }
+                    .take(4)
+            }.getOrDefault(emptyList())
+        }
+        // Take turns between the three lists so each source gets a fair share.
+        val lists = listOf(searchedTerms.await(), recentlyLikedTags.await(), bookmarkTags.await())
+        val longest = lists.maxOf { it.size }
+        (0 until longest).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }.distinct()
+    }
+
+    private companion object {
+        const val SEEDS_PER_PAGE = 2
+        const val PER_SEED = 10
+
+        // Rating labels are not topics; searching them would just flood the feed.
+        val IGNORED_TAGS = setOf("R-18", "R-18G", "R18", "R18G")
     }
 }

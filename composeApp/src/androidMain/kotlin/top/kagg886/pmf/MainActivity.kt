@@ -47,7 +47,10 @@ class MainActivity : ComponentActivity() {
                 finish()
             } else {
                 lastBackAt = now
-                Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                val toast = Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT)
+                toast.show()
+                // Messages stay up for 1 second.
+                window.decorView.postDelayed({ toast.cancel() }, 1000)
             }
         }
         setContent {

@@ -21,12 +21,12 @@ val pkgName: String = "top.kagg886.pmf"
 val appVersionName = System.getenv("APP_VERSION_NAME") ?: prop("APP_VERSION_NAME")
 check(appVersionName.startsWith("v")) { "APP_VERSION not supported, current is $appVersionName" }
 val pkgVersion: String = appVersionName.substring(1)
-val pkgCode: Int = with(pkgVersion.split(".")) {
-    val x = this[0].toInt()
-    val y = this[1].toInt()
-    val z = this[2].toInt()
-    x * 100 + y * 10 + z
-}
+// Accepts names like "2.0beta": each part's leading digits count, missing parts are 0.
+val pkgParts: List<Int> = pkgVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
+val pkgCode: Int = pkgParts[0] * 100 + pkgParts[1] * 10 + pkgParts[2]
+
+// Desktop installers only accept plain x.y.z versions.
+val pkgNumericVersion: String = "${pkgParts[0]}.${pkgParts[1]}.${pkgParts[2]}"
 
 val gitSha = run {
     val origin = System.getenv("APP_COMMIT_ID") ?: prop("APP_COMMIT_ID")
@@ -363,7 +363,7 @@ compose.desktop {
                 }.toTypedArray(),
             )
             packageName = rootProject.name
-            packageVersion = pkgVersion
+            packageVersion = pkgNumericVersion
 
             windows {
                 iconFile.set(file("icons/pixiv.ico"))

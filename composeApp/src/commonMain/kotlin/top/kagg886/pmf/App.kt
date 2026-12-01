@@ -23,7 +23,6 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
@@ -107,6 +106,7 @@ import top.kagg886.pmf.backend.database.databaseBuilder
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.pixiv.PixivTokenStorage
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.ShortSnackbarHost
 import top.kagg886.pmf.ui.component.dialog.CheckUpdateDialog
 import top.kagg886.pmf.ui.route.login.v2.LoginRoute
 import top.kagg886.pmf.ui.route.login.v2.LoginScreen
@@ -400,7 +400,7 @@ fun AppScaffold(content: @Composable (Modifier) -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         content(Modifier)
 
-        SnackbarHost(
+        ShortSnackbarHost(
             hostState = LocalSnackBarHost.current,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         )
