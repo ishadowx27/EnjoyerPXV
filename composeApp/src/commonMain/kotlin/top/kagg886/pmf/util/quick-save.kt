@@ -139,7 +139,9 @@ object QuickSave : KoinComponent {
                     result.saved == 1 -> "Saved"
                     else -> "Saved ${result.saved} files"
                 }
+
                 Result.NoFolder -> "No save folder chosen"
+
                 is Result.Failed -> "Save failed: ${result.error.message ?: "unknown error"}"
             }
             snack.currentSnackbarData?.dismiss()
