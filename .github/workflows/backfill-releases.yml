@@ -35,6 +35,8 @@ jobs:
       - name: Build and publish earlier versions
         run: |
           set -e
+          # The workflow token may not put tags on old commits (their workflow files differ from today's),
+          # so each tag sits on the current commit and the notes name the commit the APK was built from.
           cp CHANGELOG.md "$RUNNER_TEMP/CHANGELOG.md"
           created=false
           # tag | commit it was released from | version name used for that build
@@ -63,11 +65,12 @@ jobs:
               on && /^## / { exit }
               on { print }
             ' "$RUNNER_TEMP/CHANGELOG.md" > "$RUNNER_TEMP/notes-$tag.md"
+            printf '\nBuilt from commit [%s](https://github.com/%s/commit/%s).\n' "${sha:0:7}" "$GITHUB_REPOSITORY" "$sha" >> "$RUNNER_TEMP/notes-$tag.md"
             printf '\nFull history: [CHANGELOG.md](https://github.com/%s/blob/master/CHANGELOG.md)\n' "$GITHUB_REPOSITORY" >> "$RUNNER_TEMP/notes-$tag.md"
 
             gh release create "$tag" "$apk" \
               --repo "$GITHUB_REPOSITORY" \
-              --target "$sha" \
+              --target "$GITHUB_SHA" \
               --title "EnjoyerPXV $tag" \
               --notes-file "$RUNNER_TEMP/notes-$tag.md" \
               --latest=false
