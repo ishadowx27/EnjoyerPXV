@@ -145,6 +145,18 @@ class IllustDetailViewModel(private val illustId: Int) :
 
     private val database by inject<AppDatabase>()
 
+    /** Keeps a like (or unlike) in the saved copy and in this screen's state, so coming back never shows it stale. */
+    private fun rememberLike(illust: Illust, liked: Boolean) = intent {
+        if (illust.isBookMarked == liked) return@intent
+        val delta = if (liked) 1 else -1
+        val updated = illust.copy(isBookMarked = liked, totalBookmarks = (illust.totalBookmarks + delta).coerceAtLeast(0))
+        runCatching { database.illustGalleryDAO().insert(updated) }
+        reduce {
+            val current = state
+            if (current is IllustDetailViewState.Success && current.illust.id == updated.id) current.copy(illust = updated) else current
+        }
+    }
+
     private suspend fun saveDataBase(i: Illust) {
         database.illustGalleryDAO().insert(i)
         if (!AppConfig.recordIllustHistory) {
@@ -212,6 +224,7 @@ class IllustDetailViewModel(private val illustId: Int) :
                 return@runOn
             }
             postSideEffect(IllustDetailSideEffect.Toast(getString(Res.string.bookmark_success)))
+            rememberLike(state.illust, liked = true)
             state.illust.notifyLike()
         }
     }
@@ -228,6 +241,7 @@ class IllustDetailViewModel(private val illustId: Int) :
                 return@runOn
             }
             postSideEffect(IllustDetailSideEffect.Toast(getString(Res.string.un_bookmark_success)))
+            rememberLike(state.illust, liked = false)
             state.illust.notifyDislike()
         }
     }

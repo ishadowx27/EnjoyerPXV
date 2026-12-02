@@ -2,6 +2,12 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.0.5
+
+- **Likes stick:** a like no longer disappears when you open another work and come back. The app updates its saved copy of the work as soon as you like it, and the heart always follows the newest information.
+- **Liked tab stays current:** it reloads by itself whenever you like or unlike something.
+- **Exact like counts:** a like is never counted twice.
+
 ## v3.0.4
 
 - **No repeats of what you liked:** works you already liked no longer show up in Home or in "People also liked". They're all in the Liked tab.

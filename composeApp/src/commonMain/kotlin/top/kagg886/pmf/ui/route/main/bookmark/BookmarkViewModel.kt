@@ -1,6 +1,8 @@
 package top.kagg886.pmf.ui.route.main.bookmark
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.Container
 import org.orbitmvi.orbit.ContainerHost
 import org.orbitmvi.orbit.annotation.OrbitExperimental
@@ -10,6 +12,7 @@ import top.kagg886.pmf.ui.util.IllustFetchViewModel
 import top.kagg886.pmf.ui.util.NovelFetchViewModel
 import top.kagg886.pmf.ui.util.container
 import top.kagg886.pmf.ui.util.flowOf
+import top.kagg886.pmf.ui.util.illustRouter
 import top.kagg886.pmf.ui.util.next
 
 class BookmarkViewModel : ContainerHost<BookmarkViewState, BookmarkSideEffect>, ViewModel() {
@@ -55,6 +58,13 @@ sealed interface CanAccessTagFilterViewModel {
 
 class BookmarkIllustViewModel(val restrict: UserLikePublicity = UserLikePublicity.PUBLIC, override val tagFilter: TagFilter = TagFilter.NoFilter) : IllustFetchViewModel(), CanAccessTagFilterViewModel {
     private val id = PixivConfig.pixiv_user!!.userId
+
+    init {
+        // Reload the Liked list whenever a work is liked or unliked anywhere, so it is never out of date.
+        viewModelScope.launch {
+            illustRouter.flow.collect { refresh() }
+        }
+    }
     override fun source() = flowOf(30) { params ->
         params.next(
             { client.getUserLikeIllust(id, restrict, tagFilter) },

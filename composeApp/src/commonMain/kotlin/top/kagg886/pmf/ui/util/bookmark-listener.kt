@@ -28,12 +28,13 @@ class Router<T : Any> {
     val intercept: FDF<T> = { src -> merge(flowOf(::identity), flow).compose().flatMapLatest { f -> src.map { d -> d.map(f) } } }
 
     @Composable
-    fun collectLatest(t: T) = remember { flow.runningFold(t) { t, f -> f(t) } }.collectAsState(t)
+    fun collectLatest(t: T) = remember(t) { flow.runningFold(t) { t, f -> f(t) } }.collectAsState(t)
 }
 
 val illustRouter = Router<Illust>()
-suspend fun Illust.notifyDislike() = illustRouter.push { i -> if (i.id == id) i.copy(isBookMarked = false, totalBookmarks = i.totalBookmarks - 1) else i }
-suspend fun Illust.notifyLike() = illustRouter.push { i -> if (i.id == id) i.copy(isBookMarked = true, totalBookmarks = i.totalBookmarks + 1) else i }
+// Only change copies that are not already in the new state, so a like is never counted twice.
+suspend fun Illust.notifyDislike() = illustRouter.push { i -> if (i.id == id && i.isBookMarked) i.copy(isBookMarked = false, totalBookmarks = i.totalBookmarks - 1) else i }
+suspend fun Illust.notifyLike() = illustRouter.push { i -> if (i.id == id && !i.isBookMarked) i.copy(isBookMarked = true, totalBookmarks = i.totalBookmarks + 1) else i }
 
 val novelRouter = Router<Novel>()
 val userRouter = Router<User>()
