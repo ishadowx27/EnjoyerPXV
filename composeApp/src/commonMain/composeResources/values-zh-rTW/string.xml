@@ -377,4 +377,5 @@
     <string name="word_count">總字數</string>
     <string name="yes">是</string>
     <string name="you_can_still_check_update_on_setting">您仍可前往設定中檢查更新</string>
+    <string name="liked">Liked</string>
 </resources>

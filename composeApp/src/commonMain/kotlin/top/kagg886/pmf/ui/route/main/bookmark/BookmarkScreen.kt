@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +41,8 @@ import top.kagg886.pixko.module.user.FavoriteTagsType.Novel
 import top.kagg886.pixko.module.user.UserLikePublicity
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.LocalSnackBarHost
+import top.kagg886.pmf.NavigationItem
+import top.kagg886.pmf.composeWithAppBar
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.SupportRTLModalNavigationDrawer
@@ -64,9 +67,35 @@ fun BookmarkScreen() {
     }
 }
 
+/** Your bookmarks as a main tab ("Liked", third on the bottom bar). The star button opens the filters. */
+@Serializable
+data object LikedRoute : NavKey
+
 @Composable
-private fun BookmarkContent(model: BookmarkViewModel, state: BookmarkViewState, goBack: () -> Unit) {
+fun LikedScreen() {
+    val model = koinViewModel<BookmarkViewModel>(key = "liked_tab")
+    val state by model.collectAsState()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    NavigationItem.LIKED.composeWithAppBar(
+        actions = {
+            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                Icon(imageVector = Icons.Default.Star, contentDescription = null)
+            }
+        },
+    ) {
+        BookmarkContent(model, state, goBack = {}, drawerState = drawerState, showTopBar = false)
+    }
+}
+
+@Composable
+private fun BookmarkContent(
+    model: BookmarkViewModel,
+    state: BookmarkViewState,
+    goBack: () -> Unit,
+    drawerState: DrawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
+    showTopBar: Boolean = true,
+) {
     val scope = rememberCoroutineScope()
     val stack = LocalNavBackStack.current
     val snackbarHostState = LocalSnackBarHost.current
@@ -158,7 +187,8 @@ private fun BookmarkContent(model: BookmarkViewModel, state: BookmarkViewState, 
                 drawerState = drawerState,
             ) {
                 Scaffold(
-                    topBar = {
+                    topBar = topBar@{
+                        if (!showTopBar) return@topBar
                         TopAppBar(
                             title = {
                                 Text(stringResource(Res.string.bookmark))

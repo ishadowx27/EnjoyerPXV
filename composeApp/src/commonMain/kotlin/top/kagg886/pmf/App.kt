@@ -6,11 +6,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -118,6 +120,8 @@ import top.kagg886.pmf.ui.route.main.bookmark.BookmarkNovelViewModel
 import top.kagg886.pmf.ui.route.main.bookmark.BookmarkRoute
 import top.kagg886.pmf.ui.route.main.bookmark.BookmarkScreen
 import top.kagg886.pmf.ui.route.main.bookmark.BookmarkViewModel
+import top.kagg886.pmf.ui.route.main.bookmark.LikedRoute
+import top.kagg886.pmf.ui.route.main.bookmark.LikedScreen
 import top.kagg886.pmf.ui.route.main.detail.author.AuthorRoute
 import top.kagg886.pmf.ui.route.main.detail.author.AuthorScreen
 import top.kagg886.pmf.ui.route.main.detail.author.AuthorScreenModel
@@ -230,6 +234,7 @@ private val config = SavedStateConfiguration {
             subclass(serializer = RecommendRoute.serializer())
             subclass(serializer = SpaceRoute.serializer())
             subclass(serializer = RankRoute.serializer())
+            subclass(serializer = LikedRoute.serializer())
             subclass(serializer = ProfileRoute.serializer())
             subclass(serializer = BookmarkRoute.serializer())
             subclass(serializer = FollowRoute.serializer())
@@ -345,7 +350,10 @@ fun App(start: NavKey = WelcomeRoute) {
 }
 
 @Composable
-fun NavigationItem.composeWithAppBar(content: @Composable () -> Unit) {
+fun NavigationItem.composeWithAppBar(
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable () -> Unit,
+) {
     val stack = LocalNavBackStack.current
     val type = this
     if (useWideScreenMode) {
@@ -372,7 +380,10 @@ fun NavigationItem.composeWithAppBar(content: @Composable () -> Unit) {
                 TopAppBar(
                     title = { Text(stringResource(title)) },
                     navigationIcon = { ProfileAvatar() },
-                    actions = { SearchButton() },
+                    actions = {
+                        actions()
+                        SearchButton()
+                    },
                 )
             },
             bottomBar = {
@@ -518,6 +529,7 @@ fun setupEnv() {
 
                 viewModelOf(::IllustRankScreenModel)
                 navigation<RankRoute> { RankScreen() }
+                navigation<LikedRoute> { LikedScreen() }
 
                 navigation<ProfileRoute> { key -> ProfileScreen(key) }
 
@@ -688,6 +700,7 @@ enum class NavigationItem(
 ) {
     RECOMMEND(Res.string.recommend, Icons.Default.Home, RecommendRoute),
     RANK(Res.string.rank, Icons.Default.DateRange, RankRoute),
+    LIKED(Res.string.liked, Icons.Default.Favorite, LikedRoute),
     SPACE(Res.string.space, Icons.Default.Star, SpaceRoute),
 }
 

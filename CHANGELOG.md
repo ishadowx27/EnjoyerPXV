@@ -5,6 +5,7 @@ Every change can be tuned in **Settings → EnjoyerPXV**.
 
 ## v2.0.2
 
+- **New Liked tab:** your bookmarks are now a main tab, third on the bottom bar. The star button opens the bookmark filters.
 - **Like, download and share cells:** tapping anywhere inside a cell activates it, not just the icon.
 - **Views moved:** the view count now sits right under the title, followed by the description.
 - **New Share cell:** takes the old views spot and shares the artwork's title, artist and link.
