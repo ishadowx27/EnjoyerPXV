@@ -32,6 +32,7 @@ class Router<T : Any> {
 }
 
 val illustRouter = Router<Illust>()
+
 // Only change copies that are not already in the new state, so a like is never counted twice.
 suspend fun Illust.notifyDislike() = illustRouter.push { i -> if (i.id == id && i.isBookMarked) i.copy(isBookMarked = false, totalBookmarks = i.totalBookmarks - 1) else i }
 suspend fun Illust.notifyLike() = illustRouter.push { i -> if (i.id == id && !i.isBookMarked) i.copy(isBookMarked = true, totalBookmarks = i.totalBookmarks + 1) else i }
