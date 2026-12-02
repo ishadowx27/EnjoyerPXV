@@ -62,9 +62,7 @@ fun BookmarkScreen() {
     val model = koinViewModel<BookmarkViewModel>()
     val stack = LocalNavBackStack.current
     val state by model.collectAsState()
-    BookmarkContent(model, state) {
-        stack.removeLastOrNullWorkaround()
-    }
+    BookmarkContent(model, state, goBack = { stack.removeLastOrNullWorkaround() })
 }
 
 /** Your bookmarks as a main tab ("Liked", third on the bottom bar). The star button opens the filters. */
