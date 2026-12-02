@@ -1,0 +1,94 @@
+name: Backfill releases
+# One-off: publishes the versions released before the Releases tab existed, each built from the code it
+# was released with and described by its CHANGELOG.md section. Versions that already have a release are skipped.
+on:
+  push:
+    branches:
+      - 'master'
+    paths:
+      - '.github/workflows/backfill-releases.yml'
+  workflow_dispatch:
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'zulu'
+
+      - name: Install Rust Toolchain
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v3.1.0
+
+      - name: Build and publish earlier versions
+        run: |
+          set -e
+          cp CHANGELOG.md "$RUNNER_TEMP/CHANGELOG.md"
+          created=false
+          # tag | commit it was released from | version name used for that build
+          for entry in \
+            "v1.8.8-enjoyer 64e620f4daa9b2094eb4c6c80f23b720ed9cc76d v1.8.8" \
+            "v2.0beta eb288b6d14dc4a887c93f8dffc243bc477ebb1be v2.0beta" \
+            "v2.0.1 cc8f47400df777fd61e5cc8b177418bf5a59987c v2.0.1"; do
+            set -- $entry
+            tag=$1; sha=$2; version=$3
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag already released, skipping"
+              continue
+            fi
+            echo "::group::Building $tag from $sha"
+            git checkout -f "$sha"
+            git clean -fdx
+            chmod +x ./gradlew
+            ./gradlew exportLibraryDefinitions -PaboutLibraries.exportVariant=release
+            APP_VERSION_NAME="$version" ./gradlew assembleRelease
+            apk="$RUNNER_TEMP/EnjoyerPXV-$tag.apk"
+            mv composeApp/build/outputs/apk/release/composeApp-release.apk "$apk"
+            echo "::endgroup::"
+
+            awk -v head="## $tag" '
+              index($0, head) == 1 { on = 1; next }
+              on && /^## / { exit }
+              on { print }
+            ' "$RUNNER_TEMP/CHANGELOG.md" > "$RUNNER_TEMP/notes-$tag.md"
+            printf '\nFull history: [CHANGELOG.md](https://github.com/%s/blob/master/CHANGELOG.md)\n' "$GITHUB_REPOSITORY" >> "$RUNNER_TEMP/notes-$tag.md"
+
+            gh release create "$tag" "$apk" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$sha" \
+              --title "EnjoyerPXV $tag" \
+              --notes-file "$RUNNER_TEMP/notes-$tag.md" \
+              --latest=false
+            created=true
+          done
+          echo "created=$created" >> "$GITHUB_ENV"
+
+      # Releases are listed newest-created first, so publish the current release again to keep it on top.
+      - name: Keep the newest version first
+        if: env.created == 'true'
+        run: |
+          set -e
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases" -q '[.[] | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(.tag_name | ltrimstr("v") | split(".") | map(tonumber)) | last | .tag_name')
+          echo "Current version: $latest"
+          dir="$RUNNER_TEMP/latest"
+          mkdir -p "$dir"
+          gh release download "$latest" --repo "$GITHUB_REPOSITORY" --dir "$dir"
+          gh release view "$latest" --repo "$GITHUB_REPOSITORY" --json body -q .body > "$RUNNER_TEMP/latest-notes.md"
+          gh release delete "$latest" --repo "$GITHUB_REPOSITORY" --yes
+          gh release create "$latest" "$dir"/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "EnjoyerPXV $latest" \
+            --notes-file "$RUNNER_TEMP/latest-notes.md" \
+            --latest
