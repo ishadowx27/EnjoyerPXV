@@ -8,6 +8,8 @@ on:
 
 jobs:
   build-windows:
+    # EnjoyerPXV is Android-only; desktop and iPhone builds are switched off.
+    if: ${{ false }}
     runs-on: windows-latest
     permissions:
       contents: read
@@ -56,6 +58,8 @@ jobs:
           path: composeApp\build\compose\binaries\main-release\proguard
           if-no-files-found: error
   build-linux:
+    # EnjoyerPXV is Android-only; desktop and iPhone builds are switched off.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -142,6 +146,8 @@ jobs:
           path: composeApp/build/outputs/mapping/release
           if-no-files-found: error
   build-macos:
+    # EnjoyerPXV is Android-only; desktop and iPhone builds are switched off.
+    if: ${{ false }}
     runs-on: macos-latest
     permissions:
       contents: read
@@ -184,6 +190,8 @@ jobs:
           if-no-files-found: error
 
   build-ios:
+    # EnjoyerPXV is Android-only; desktop and iPhone builds are switched off.
+    if: ${{ false }}
     runs-on: macos-26
     permissions:
       contents: read

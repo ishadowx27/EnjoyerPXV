@@ -1,8 +1,11 @@
 name: Release
+# Publishes a GitHub release (notes from CHANGELOG.md + APK) whenever master carries a version
+# (APP_VERSION_NAME in gradle.properties) that has no release yet.
 on:
   push:
-    tags:
-      - v*.*.*
+    branches:
+      - 'master'
+  workflow_dispatch:
 jobs:
   release-android:
     runs-on: ubuntu-latest
@@ -10,36 +13,61 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Find version
+        id: version
+        run: |
+          tag=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists, nothing to do."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Set up JDK 25
+        if: steps.version.outputs.new == 'true'
         uses: actions/setup-java@v4
         with:
           java-version: '25'
           distribution: 'zulu'
 
       - name: Install Rust Toolchain
+        if: steps.version.outputs.new == 'true'
         run: rustup target add aarch64-linux-android x86_64-linux-android
 
       - name: Setup Gradle
+        if: steps.version.outputs.new == 'true'
         uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v3.1.0
 
       - name: Generate AboutLibraries Metadata
+        if: steps.version.outputs.new == 'true'
         run: ./gradlew exportLibraryDefinitions -PaboutLibraries.exportVariant=release
 
       - name: Build with Gradle Wrapper
+        if: steps.version.outputs.new == 'true'
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease
         env:
-          APP_VERSION_NAME: ${{ github.ref_name }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.tag }}
 
       - name: Name the APK
+        if: steps.version.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          mv composeApp/build/outputs/apk/release/composeApp-release.apk "EnjoyerPXV-${GITHUB_REF_NAME}.apk"
+          mv composeApp/build/outputs/apk/release/composeApp-release.apk "EnjoyerPXV-${TAG}.apk"
 
       # The notes for this version are the matching "## vX.Y.Z" section of CHANGELOG.md.
       - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          awk -v tag="## ${GITHUB_REF_NAME}" '
+          awk -v tag="## ${TAG}" '
             index($0, tag) == 1 { on = 1; next }
             on && /^## / { exit }
             on { print }
@@ -49,9 +77,11 @@ jobs:
           cat release-notes.md
 
       - name: Create Release
+        if: steps.version.outputs.new == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: EnjoyerPXV ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: EnjoyerPXV ${{ steps.version.outputs.tag }}
           body_path: release-notes.md
-          files: EnjoyerPXV-${{ github.ref_name }}.apk
+          files: EnjoyerPXV-${{ steps.version.outputs.tag }}.apk
