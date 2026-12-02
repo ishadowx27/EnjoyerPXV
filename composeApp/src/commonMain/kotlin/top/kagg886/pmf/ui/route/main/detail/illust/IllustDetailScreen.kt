@@ -1,14 +1,18 @@
 package top.kagg886.pmf.ui.route.main.detail.illust
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,6 +23,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,12 +54,14 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.filepicker.FilePicker
 import top.kagg886.filepicker.openFileSaver
+import top.kagg886.pixko.Tag
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pixko.module.illust.get
 import top.kagg886.pixko.module.search.SearchSort
 import top.kagg886.pixko.module.search.SearchTarget
 import top.kagg886.pmf.*
 import top.kagg886.pmf.backend.AppConfig
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.Platform
 import top.kagg886.pmf.backend.currentPlatform
 import top.kagg886.pmf.backend.useTempFile
@@ -413,7 +422,7 @@ private fun IllustPreview(
                                         preview = true
                                     },
                                     // Long-press saves this page's original (GIF for ugoira) right away.
-                                    onLongClick = { quickSave(illust, i) },
+                                    onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(illust, i) },
                                 ),
                         )
 
@@ -549,6 +558,8 @@ private fun IllustPreview(
                 }
             }
 
+            if (EnjoyerConfig.similarAboveAuthor) similarItem(illust, stack)
+
             item(key = "author") {
                 AuthorCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -566,190 +577,128 @@ private fun IllustPreview(
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     val clipboard = LocalClipboard.current
                     val theme = MaterialTheme.colorScheme
-                    SupportListItem(
-                        overlineContent = {
-                            Text(
-                                text = buildAnnotatedString {
-                                    withClickable(theme, illust.id.toString()) {
-                                        model.intent {
-                                            clipboard.setText(
-                                                illust.id.toString(),
-                                            )
-                                            postSideEffect(
-                                                IllustDetailSideEffect.Toast(
-                                                    getString(Res.string.copy_pid),
-                                                ),
-                                            )
-                                        }
-                                    }
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                    val line = MaterialTheme.colorScheme.outlineVariant
+                    val statsWidth = EnjoyerConfig.statsBoxWidth.dp
+                    val iconSize = EnjoyerConfig.statsIconSize.dp
+                    Row(
+                        modifier = Modifier.fillMaxWidth().drawBehind {
+                            // Standing line between the title/description and the stats box.
+                            val x = size.width - statsWidth.toPx()
+                            drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
                         },
-                        headlineContent = {
-                            Text(
-                                text = buildAnnotatedString {
-                                    withClickable(theme, illust.title) {
-                                        model.intent {
-                                            clipboard.setText(illust.title)
-                                            postSideEffect(
-                                                IllustDetailSideEffect.Toast(
-                                                    getString(Res.string.copy_title_success),
-                                                ),
-                                            )
+                    ) {
+                        SupportListItem(
+                            modifier = Modifier.weight(1f),
+                            overlineContent = {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        withClickable(theme, illust.id.toString()) {
+                                            model.intent {
+                                                clipboard.setText(
+                                                    illust.id.toString(),
+                                                )
+                                                postSideEffect(
+                                                    IllustDetailSideEffect.Toast(
+                                                        getString(Res.string.copy_pid),
+                                                    ),
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                            )
-                        },
-                        trailingContent = {
-                            Row(
-                                Modifier.size(120.dp, 68.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        imageVector = View,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(30.dp),
-                                    )
-                                    Text(illust.totalView.toString())
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    var betterFavoriteDialog by remember {
-                                        mutableStateOf(false)
-                                    }
-                                    if (betterFavoriteDialog) {
-                                        TagFavoriteDialog(
-                                            tags = illust.tags,
-                                            title = { Text(stringResource(Res.string.bookmark_extra_options)) },
-                                            confirm = { tags, publicity ->
-                                                model.likeIllust(publicity, tags).join()
-                                                betterFavoriteDialog = false
-                                            },
-                                            cancel = {
-                                                betterFavoriteDialog = false
-                                            },
-                                        )
-                                    }
-
-                                    val illust by illustRouter.collectLatest(illust)
-                                    FavoriteButton(
-                                        isFavorite = illust.isBookMarked,
-                                        modifier = Modifier.size(30.dp),
-                                        onDoubleClick = { betterFavoriteDialog = true },
-                                    ) {
-                                        if (it == FavoriteState.Favorite) {
-                                            model.likeIllust().join()
-                                            return@FavoriteButton
-                                        }
-                                        if (it == FavoriteState.NotFavorite) {
-                                            model.disLikeIllust().join()
-                                            return@FavoriteButton
-                                        }
-                                    }
-                                    RollingNumber(illust.totalBookmarks)
-                                }
-                                val quickSave = rememberQuickSave()
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    // One tap saves every page's original (GIF for ugoira) to the remembered folder.
-                                    IconButton(
-                                        onClick = { quickSave(illust, null) },
-                                        modifier = Modifier.size(30.dp),
-                                    ) {
-                                        Icon(Download, null)
-                                    }
-                                    Text(stringResource(Res.string.download))
-                                }
-                            }
-                        },
-                        supportingContent = {
-                            SelectionContainer {
-                                HTMLRichText(
-                                    html = illust.caption.ifEmpty { stringResource(Res.string.no_description) },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = ListItemDefaults.colors().supportingTextColor,
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
                                 )
+                            },
+                            headlineContent = {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        withClickable(theme, illust.title) {
+                                            model.intent {
+                                                clipboard.setText(illust.title)
+                                                postSideEffect(
+                                                    IllustDetailSideEffect.Toast(
+                                                        getString(Res.string.copy_title_success),
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    },
+                                )
+                            },
+                            supportingContent = {
+                                SelectionContainer {
+                                    HTMLRichText(
+                                        html = illust.caption.ifEmpty { stringResource(Res.string.no_description) },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = ListItemDefaults.colors().supportingTextColor,
+                                    )
+                                }
+                            },
+                        )
+                        // Views, likes and download stacked in a box of their own, with a line between each.
+                        Column(modifier = Modifier.width(statsWidth)) {
+                            StatCell {
+                                Icon(
+                                    imageVector = View,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(iconSize),
+                                )
+                                Text(illust.totalView.toString(), style = MaterialTheme.typography.labelMedium)
                             }
-                        },
-                    )
+                            HorizontalDivider(color = line)
+                            StatCell {
+                                var betterFavoriteDialog by remember {
+                                    mutableStateOf(false)
+                                }
+                                if (betterFavoriteDialog) {
+                                    TagFavoriteDialog(
+                                        tags = illust.tags,
+                                        title = { Text(stringResource(Res.string.bookmark_extra_options)) },
+                                        confirm = { tags, publicity ->
+                                            model.likeIllust(publicity, tags).join()
+                                            betterFavoriteDialog = false
+                                        },
+                                        cancel = {
+                                            betterFavoriteDialog = false
+                                        },
+                                    )
+                                }
+
+                                val illust by illustRouter.collectLatest(illust)
+                                FavoriteButton(
+                                    isFavorite = illust.isBookMarked,
+                                    modifier = Modifier.size(iconSize),
+                                    onDoubleClick = { betterFavoriteDialog = true },
+                                ) {
+                                    if (it == FavoriteState.Favorite) {
+                                        model.likeIllust().join()
+                                        return@FavoriteButton
+                                    }
+                                    if (it == FavoriteState.NotFavorite) {
+                                        model.disLikeIllust().join()
+                                        return@FavoriteButton
+                                    }
+                                }
+                                RollingNumber(illust.totalBookmarks)
+                            }
+                            HorizontalDivider(color = line)
+                            val quickSave = rememberQuickSave()
+                            StatCell {
+                                // One tap saves every page's original (GIF for ugoira) to the remembered folder.
+                                IconButton(
+                                    onClick = { quickSave(illust, null) },
+                                    modifier = Modifier.size(iconSize),
+                                ) {
+                                    Icon(Download, null)
+                                }
+                                Text(stringResource(Res.string.download), style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                 }
             }
             item(key = "tags") {
-                OutlinedCard {
-                    ListItem(
-                        overlineContent = {
-                            Text(stringResource(Res.string.tags))
-                        },
-                        headlineContent = {
-                            FlowRow {
-                                val stack = LocalNavBackStack.current
-                                for (tag in illust.tags) {
-                                    var showBlockDialog by remember {
-                                        mutableStateOf(false)
-                                    }
-
-                                    if (showBlockDialog) {
-                                        AlertDialog(
-                                            onDismissRequest = {
-                                                showBlockDialog = false
-                                            },
-                                            title = {
-                                                Text(
-                                                    stringResource(
-                                                        Res.string.filter_add,
-                                                        stringResource(Res.string.tags),
-                                                    ),
-                                                )
-                                            },
-                                            text = {
-                                                Text(stringResource(Res.string.filter_add_tags_confirm))
-                                            },
-                                            confirmButton = {
-                                                TextButton(onClick = {
-                                                    showBlockDialog = false
-                                                    model.blackTag(tag)
-                                                }) {
-                                                    Text(stringResource(Res.string.confirm))
-                                                }
-                                            },
-                                            dismissButton = {
-                                                TextButton(onClick = { showBlockDialog = false }) {
-                                                    Text(stringResource(Res.string.cancel))
-                                                }
-                                            },
-                                        )
-                                    }
-
-                                    AssistChip(
-                                        modifier = Modifier.padding(4.dp).onSubClick { showBlockDialog = true },
-                                        onClick = {
-                                            stack += SearchResultRoute(
-                                                keyword = listOf(tag.name),
-                                                sort = SearchSort.DATE_DESC,
-                                                target = SearchTarget.PARTIAL_MATCH_FOR_TAGS,
-                                            )
-                                        },
-                                        label = {
-                                            Column {
-                                                Text(
-                                                    tag.name,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                )
-                                                tag.translatedName?.let {
-                                                    Text(
-                                                        it,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        },
-                    )
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    TagTable(illust, onBlock = { model.blackTag(it) })
                 }
             }
             item(key = "publish_date") {
@@ -767,20 +716,7 @@ private fun IllustPreview(
                 }
             }
 
-            item(key = "similar") {
-                OutlinedCard {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                stringResource(Res.string.find_similar_illust),
-                            )
-                        },
-                        modifier = Modifier.clickable {
-                            stack += IllustSimilarRoute(illust.id.toLong())
-                        },
-                    )
-                }
-            }
+            if (!EnjoyerConfig.similarAboveAuthor) similarItem(illust, stack)
         }
 
         VerticalScrollbar(
@@ -800,4 +736,127 @@ private fun IllustComment(illust: Illust) {
         model = model,
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+private fun LazyListScope.similarItem(illust: Illust, stack: MutableList<NavKey>) = item(key = "similar") {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    stringResource(Res.string.find_similar_illust),
+                )
+            },
+            modifier = Modifier.clickable {
+                stack += IllustSimilarRoute(illust.id.toLong())
+            },
+        )
+    }
+}
+
+@Composable
+private fun StatCell(content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    content = content,
+)
+
+/**
+ * Tags in a table with visible lines. Tap or hold a tag to select it (it turns light blue); the round button below
+ * then searches for every selected tag together.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TagTable(illust: Illust, onBlock: (Tag) -> Unit) {
+    val stack = LocalNavBackStack.current
+    val selected = remember(illust.id) { mutableStateListOf<String>() }
+    var showBlockDialog by remember { mutableStateOf(false) }
+    val columns = EnjoyerConfig.tagColumns.coerceIn(1, 5)
+    val line = MaterialTheme.colorScheme.outline
+    val selectedColor = Color(EnjoyerConfig.tagSelectedColor.toInt())
+    val searchColor = Color(EnjoyerConfig.tagSearchButtonColor.toInt())
+
+    if (showBlockDialog) {
+        AlertDialog(
+            onDismissRequest = { showBlockDialog = false },
+            title = { Text(stringResource(Res.string.filter_add, stringResource(Res.string.tags))) },
+            text = { Text(stringResource(Res.string.filter_add_tags_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBlockDialog = false
+                    illust.tags.filter { it.name in selected }.forEach(onBlock)
+                    selected.clear()
+                }) {
+                    Text(stringResource(Res.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBlockDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
+
+    Column(Modifier.padding(12.dp)) {
+        Text(stringResource(Res.string.tags), style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.height(8.dp))
+        Column(Modifier.fillMaxWidth().border(1.dp, line)) {
+            illust.tags.chunked(columns).forEachIndexed { rowIndex, row ->
+                if (rowIndex > 0) HorizontalDivider(color = line)
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    for (c in 0 until columns) {
+                        if (c > 0) VerticalDivider(color = line)
+                        val tag = row.getOrNull(c)
+                        val isSelected = tag != null && tag.name in selected
+                        val toggle = {
+                            if (tag != null) {
+                                if (isSelected) selected.remove(tag.name) else selected.add(tag.name)
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(if (isSelected) selectedColor else Color.Transparent)
+                                .combinedClickable(enabled = tag != null, onClick = toggle, onLongClick = toggle)
+                                .padding(6.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (tag != null) {
+                                val textColor = if (isSelected) Color.Black else Color.Unspecified
+                                Column {
+                                    Text(tag.name, style = MaterialTheme.typography.labelMedium, color = textColor)
+                                    tag.translatedName?.let {
+                                        Text(it, style = MaterialTheme.typography.labelSmall, color = textColor)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        val any = selected.isNotEmpty()
+        Button(
+            onClick = {
+                stack += SearchResultRoute(
+                    keyword = selected.toList(),
+                    sort = SearchSort.DATE_DESC,
+                    target = SearchTarget.PARTIAL_MATCH_FOR_TAGS,
+                )
+            },
+            enabled = any,
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = searchColor, contentColor = Color.Black),
+            modifier = Modifier.fillMaxWidth().height(EnjoyerConfig.tagSearchButtonHeight.dp),
+        ) {
+            Text(if (any) "Search by tag(s) (${selected.size})" else "Search by tag(s)")
+        }
+        if (any) {
+            TextButton(onClick = { showBlockDialog = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(Res.string.filter_add, stringResource(Res.string.tags)))
+            }
+        }
+    }
 }

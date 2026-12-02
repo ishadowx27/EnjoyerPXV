@@ -54,6 +54,7 @@ import okio.use
 import top.kagg886.filepicker.FilePicker
 import top.kagg886.filepicker.openFileSaver
 import top.kagg886.pmf.LocalSnackBarHost
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.Platform
 import top.kagg886.pmf.backend.currentPlatform
 import top.kagg886.pmf.backend.useTempFile
@@ -241,11 +242,12 @@ fun ImagePreviewer(
                     .zoomable(
                         state = state,
                         onClick = { offset ->
-                            if (offset !in state.transformedContentBounds) onDismiss()
+                            // A tap anywhere closes the gallery, on the picture too (can be turned off in Settings).
+                            if (EnjoyerConfig.galleryTapToClose || offset !in state.transformedContentBounds) onDismiss()
                         },
                         onLongClick = { offset ->
                             if (offset in state.transformedContentBounds) {
-                                if (onQuickSave != null) {
+                                if (onQuickSave != null && EnjoyerConfig.longPressSave) {
                                     onQuickSave(pagerState.currentPage, previewSnack)
                                 } else {
                                     showBottomDialog = true

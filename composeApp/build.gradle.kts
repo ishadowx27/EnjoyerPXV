@@ -74,7 +74,7 @@ dependencies {
 
 buildConfig {
     packageName(pkgName)
-    buildConfigField("APP_NAME", rootProject.name)
+    buildConfigField("APP_NAME", "EnjoyerPXV")
     buildConfigField("APP_BASE_PACKAGE", pkgName)
     buildConfigField("APP_VERSION_NAME", pkgVersion)
     buildConfigField("APP_VERSION_CODE", pkgCode)
@@ -319,9 +319,9 @@ android {
         val signConfig = signingConfigs.getByName("test")
 
         getByName("release") {
-            // Tony's build: installs next to the official app instead of clashing with it.
+            // EnjoyerPXV: installs next to the official app instead of clashing with it.
             applicationIdSuffix = ".tony"
-            manifestPlaceholders["APP_NAME"] = "PMF Tony"
+            manifestPlaceholders["APP_NAME"] = "EnjoyerPXV"
             isMinifyEnabled = proguardEnable
             isShrinkResources = proguardEnable
             proguardFiles("core-rules.pro")

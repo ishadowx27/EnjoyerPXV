@@ -1,0 +1,45 @@
+package top.kagg886.pmf.backend
+
+import com.russhwolf.settings.Settings
+import com.russhwolf.settings.boolean
+import com.russhwolf.settings.int
+import com.russhwolf.settings.long
+
+/** Everything EnjoyerPXV adds on top of Pixiv-MultiPlatform that can be tuned from Settings > EnjoyerPXV. */
+object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
+    // Picture cards
+    var cardSaveButton by boolean("card_save_button", true)
+    var cardSaveButtonSize by int("card_save_button_size", 32)
+    var cardSaveButtonCorner by int("card_save_button_corner", CORNER_BOTTOM_START)
+    var cardSaveButtonColor by long("card_save_button_color", 0L) // 0 = theme color
+    var longPressSave by boolean("long_press_save", true)
+
+    // Detail screen
+    var statsBoxWidth by int("stats_box_width", 88)
+    var statsIconSize by int("stats_icon_size", 28)
+    var tagColumns by int("tag_columns", 3)
+    var tagSelectedColor by long("tag_selected_color", LIGHT_BLUE)
+    var tagSearchButtonColor by long("tag_search_button_color", LIME_GREEN)
+    var tagSearchButtonHeight by int("tag_search_button_height", 52)
+    var similarAboveAuthor by boolean("similar_above_author", true)
+
+    // Gallery
+    var galleryTapToClose by boolean("gallery_tap_to_close", true)
+
+    // Messages and navigation
+    var messageMillis by int("message_millis", 1000)
+    var exitConfirm by boolean("exit_confirm", true)
+
+    // Home feed
+    var homeMixTags by boolean("home_mix_tags", true)
+    var homeTagsPerPage by int("home_tags_per_page", 2)
+    var homeWorksPerTag by int("home_works_per_tag", 10)
+
+    const val CORNER_BOTTOM_START = 0
+    const val CORNER_BOTTOM_END = 1
+    const val CORNER_TOP_START = 2
+    const val CORNER_TOP_END = 3
+
+    const val LIGHT_BLUE = 0xFFADD8E6
+    const val LIME_GREEN = 0xFF32CD32
+}

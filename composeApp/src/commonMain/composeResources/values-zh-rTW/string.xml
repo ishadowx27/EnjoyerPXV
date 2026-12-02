@@ -11,7 +11,7 @@
     <string name="ai_blocked">AI，不行！</string>
     <string name="all">全部</string>
     <string name="app_crash">崩潰報告！</string>
-    <string name="app_crash_message">很遺憾地通知您：Pixiv-MultiPlatform 在執行時發生了無法恢復的錯誤，因此應用程式即將關閉。\n為了協助我們修復此錯誤以避免再次發生，請關閉對話方塊並點擊右上角的按鈕，以提交本次錯誤報告。</string>
+    <string name="app_crash_message">很遺憾地通知您：EnjoyerPXV 在執行時發生了無法恢復的錯誤，因此應用程式即將關閉。\n為了協助我們修復此錯誤以避免再次發生，請關閉對話方塊並點擊右上角的按鈕，以提交本次錯誤報告。</string>
     <string name="app_crash_title">應用程式崩潰了！</string>
     <string name="app_language">應用語言</string>
     <string name="app_language_feature_pr">若您要新增對應語言的支援，請前往 GitHub 提交 issue</string>
@@ -187,7 +187,7 @@
     <string name="light_mode">日間模式</string>
     <string name="load_failed">載入失敗</string>
     <string name="loading">載入中</string>
-    <string name="login_guide">現在，我們要進行登入操作。\nPixiv-MultiPlatform 支援使用內嵌瀏覽器登入和 Token 登入。\n1. 內嵌瀏覽器登入適用於第一次使用 Pixiv-MultiPlatform 的情況。在瀏覽器中輸入帳號密碼後，程式就會自動解析 Token 並進行登入操作。\n注意：在電腦端使用內嵌瀏覽器登入需要下載大約 300MB 的 Chromium 核心。若您介意，請在手機登入後使用 Token 登入。\n2. Token 登入適用於已在手機上使用 Pixiv-MultiPlatform，但不想在電腦上重複輸入帳號密碼的情況。</string>
+    <string name="login_guide">現在，我們要進行登入操作。\nEnjoyerPXV 支援使用內嵌瀏覽器登入和 Token 登入。\n1. 內嵌瀏覽器登入適用於第一次使用 EnjoyerPXV 的情況。在瀏覽器中輸入帳號密碼後，程式就會自動解析 Token 並進行登入操作。\n注意：在電腦端使用內嵌瀏覽器登入需要下載大約 300MB 的 Chromium 核心。若您介意，請在手機登入後使用 Token 登入。\n2. Token 登入適用於已在手機上使用 EnjoyerPXV，但不想在電腦上重複輸入帳號密碼的情況。</string>
     <string name="login_session">登入階段</string>
     <string name="login_session_copied">登入階段資訊已複製到剪貼簿。注意：請勿將此資訊傳送至公開場合，這可能會導致您的帳戶遭到惡意修改。</string>
     <string name="login_sessions">登入階段</string>
@@ -201,8 +201,8 @@
     <string name="match_keyword">關鍵字 (僅小說)</string>
     <string name="match_text">內文符合 (僅小說)</string>
     <string name="match_title_caption">符合標題簡介 (僅插畫/作者)</string>
-    <string name="multiapp_hint">此檔案用於確保 Pixiv-MultiPlatform 正常運行，請勿刪除此檔案！</string>
-    <string name="multiapp_not_allowed">Pixiv-MultiPlatform 只允許一個實例運行，請先關閉已存在的實例</string>
+    <string name="multiapp_hint">此檔案用於確保 EnjoyerPXV 正常運行，請勿刪除此檔案！</string>
+    <string name="multiapp_not_allowed">EnjoyerPXV 只允許一個實例運行，請先關閉已存在的實例</string>
     <string name="my_bookmark">我的收藏</string>
     <string name="my_follow">我的追蹤</string>
     <string name="network_settings">網路設定</string>

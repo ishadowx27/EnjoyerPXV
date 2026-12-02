@@ -17,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 import top.kagg886.pmf.backend.AppConfig
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.BackToTopOrRefreshButton
 import top.kagg886.pmf.ui.component.ErrorPage
@@ -137,7 +139,7 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                                             )
                                         },
                                         // Long-press saves the original straight away.
-                                        onLongClick = { quickSave(item, null) },
+                                        onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(item, null) },
                                     ),
                             ) {
                                 AsyncImage(
@@ -190,12 +192,27 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                                 )
                             }
 
-                            // One-tap save of the original upload (GIF for ugoira).
-                            FilledTonalIconButton(
-                                onClick = { quickSave(item, null) },
-                                modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(32.dp),
-                            ) {
-                                Icon(Download, contentDescription = "Save original", modifier = Modifier.size(18.dp))
+                            // One-tap save of the original upload (GIF for ugoira); size, corner and color are in Settings.
+                            if (EnjoyerConfig.cardSaveButton) {
+                                val size = EnjoyerConfig.cardSaveButtonSize
+                                val corner = when (EnjoyerConfig.cardSaveButtonCorner) {
+                                    EnjoyerConfig.CORNER_BOTTOM_END -> Alignment.BottomEnd
+                                    EnjoyerConfig.CORNER_TOP_START -> Alignment.TopStart
+                                    EnjoyerConfig.CORNER_TOP_END -> Alignment.TopEnd
+                                    else -> Alignment.BottomStart
+                                }
+                                val color = EnjoyerConfig.cardSaveButtonColor
+                                FilledTonalIconButton(
+                                    onClick = { quickSave(item, null) },
+                                    modifier = Modifier.align(corner).padding(4.dp).size(size.dp),
+                                    colors = if (color == 0L) {
+                                        IconButtonDefaults.filledTonalIconButtonColors()
+                                    } else {
+                                        IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color(color.toInt()))
+                                    },
+                                ) {
+                                    Icon(Download, contentDescription = "Save original", modifier = Modifier.size((size * 0.56f).dp))
+                                }
                             }
 
                             FavoriteButton(

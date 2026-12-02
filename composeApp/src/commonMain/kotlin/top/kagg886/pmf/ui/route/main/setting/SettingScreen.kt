@@ -97,6 +97,8 @@ fun SettingScreen() {
                 },
             )
         }
+        EnjoyerSettingsGroup()
+
         SettingsGroup(title = { Text(stringResource(Res.string.appearance)) }) {
             var locale by remember {
                 mutableStateOf(AppConfig.locale)

@@ -11,7 +11,7 @@
     <string name="ai_blocked">AI，达咩！</string>
     <string name="all">全部</string>
     <string name="app_crash">崩溃报告！</string>
-    <string name="app_crash_message">很遗憾的通知您：Pixiv-MultiPlatform 在运行时出现了无法恢复的错误，因此应用程序即将关闭。\n为了帮助我们修复这个bug以避免这种情况的再次发生，请关闭对话框并点击右上角的按钮，以提交本次错误报告。</string>
+    <string name="app_crash_message">很遗憾的通知您：EnjoyerPXV 在运行时出现了无法恢复的错误，因此应用程序即将关闭。\n为了帮助我们修复这个bug以避免这种情况的再次发生，请关闭对话框并点击右上角的按钮，以提交本次错误报告。</string>
     <string name="app_crash_title">应用崩溃了！</string>
     <string name="app_language">程序语言</string>
     <string name="app_language_feature_pr">若您要添加对应语言的支持，请前往github添加issue</string>
@@ -186,7 +186,7 @@
     <string name="light_mode">日间模式</string>
     <string name="load_failed">加载失败</string>
     <string name="loading">加载中</string>
-    <string name="login_guide">现在，我们要进行登录操作。\nPixiv-MultiPlatform支持使用嵌入式浏览器登录和token登录。\n1. 嵌入式浏览器登录适用于第一次使用Pixiv-MultiPlatform的情况。在浏览器中输入账号密码后，程序就会自动解析token并进行登录操作。\n注意：在电脑端使用嵌入式浏览器登录需要下载大约300M的Chromium内核。若您介意，请在手机登录后使用token登录。\n2. token登录适用于已经在手机里使用Pixiv-MultiPlatform但不想在电脑重复输入账号密码的情况。</string>
+    <string name="login_guide">现在，我们要进行登录操作。\nEnjoyerPXV支持使用嵌入式浏览器登录和token登录。\n1. 嵌入式浏览器登录适用于第一次使用EnjoyerPXV的情况。在浏览器中输入账号密码后，程序就会自动解析token并进行登录操作。\n注意：在电脑端使用嵌入式浏览器登录需要下载大约300M的Chromium内核。若您介意，请在手机登录后使用token登录。\n2. token登录适用于已经在手机里使用EnjoyerPXV但不想在电脑重复输入账号密码的情况。</string>
     <string name="login_session">登录会话</string>
     <string name="login_session_copied">已将会话信息已复制到剪切板。注意：请勿将此会话发送到公开场合，这可能会导致您的账户被恶意修改。</string>
     <string name="login_sessions">登录会话</string>
@@ -200,8 +200,8 @@
     <string name="match_keyword">关键词(仅小说)</string>
     <string name="match_text">正文匹配(仅小说)</string>
     <string name="match_title_caption">匹配标题简介(仅插画/作者)</string>
-    <string name="multiapp_hint">该文件用于确保Pixiv-MultiPlatform正常运行，请不要删除此文件！</string>
-    <string name="multiapp_not_allowed">Pixiv-MultiPlatform只允许一个实例运行，请关闭已有的实例。</string>
+    <string name="multiapp_hint">该文件用于确保EnjoyerPXV正常运行，请不要删除此文件！</string>
+    <string name="multiapp_not_allowed">EnjoyerPXV只允许一个实例运行，请关闭已有的实例。</string>
     <string name="my_bookmark">我的收藏</string>
     <string name="my_follow">我的关注</string>
     <string name="network_settings">网络设置</string>

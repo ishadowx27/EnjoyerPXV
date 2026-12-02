@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import top.kagg886.filepicker.FilePicker
+import top.kagg886.pmf.backend.EnjoyerConfig
 
 class MainActivity : ComponentActivity() {
     private val flow = MutableSharedFlow<KeyEvent>()
@@ -43,14 +44,14 @@ class MainActivity : ComponentActivity() {
                 return@addCallback
             }
             val now = SystemClock.elapsedRealtime()
-            if (now - lastBackAt < 2000) {
+            if (!EnjoyerConfig.exitConfirm || now - lastBackAt < 2000) {
                 finish()
             } else {
                 lastBackAt = now
                 val toast = Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT)
                 toast.show()
-                // Messages stay up for 1 second.
-                window.decorView.postDelayed({ toast.cancel() }, 1000)
+                // Messages stay up for 1 second by default (Settings > EnjoyerPXV).
+                window.decorView.postDelayed({ toast.cancel() }, EnjoyerConfig.messageMillis.toLong())
             }
         }
         setContent {

@@ -14,6 +14,7 @@ import top.kagg886.pixko.module.search.SearchTarget
 import top.kagg886.pixko.module.search.searchIllust
 import top.kagg886.pixko.module.user.getAllFavoriteTags
 import top.kagg886.pixko.module.user.getUserLikeIllust
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.database.AppDatabase
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.ui.util.IllustFetchViewModel
@@ -51,12 +52,13 @@ class RecommendIllustViewModel : IllustFetchViewModel() {
 
         val recommended = async { nextRecommended(page) }
 
-        // Two of your tags per page, taking turns through the list; each pass through the list goes one page deeper.
-        val searched = if (seeds.isEmpty()) {
+        // A few of your tags per page (Settings > EnjoyerPXV), taking turns through the list; each pass goes one page deeper.
+        val perPage = EnjoyerConfig.homeTagsPerPage.coerceIn(0, 6)
+        val searched = if (seeds.isEmpty() || !EnjoyerConfig.homeMixTags || perPage == 0) {
             emptyList()
         } else {
-            val first = (page - 1) * SEEDS_PER_PAGE
-            (first until first + SEEDS_PER_PAGE).map { n ->
+            val first = (page - 1) * perPage
+            (first until first + perPage).map { n ->
                 val word = seeds[n % seeds.size]
                 val depth = n / seeds.size
                 async { searchSeed(word, depth) }
@@ -86,7 +88,7 @@ class RecommendIllustViewModel : IllustFetchViewModel() {
             searchTarget = SearchTarget.PARTIAL_MATCH_FOR_TAGS
             sort = if (depth == 0) SearchSort.POPULAR_DESC else SearchSort.DATE_DESC
             page = if (depth == 0) 1 else depth
-        }.take(PER_SEED)
+        }.take(EnjoyerConfig.homeWorksPerTag.coerceIn(1, 30))
     }.getOrElse {
         logger.w("home feed search for '$word' failed", it)
         emptyList()
@@ -139,9 +141,6 @@ class RecommendIllustViewModel : IllustFetchViewModel() {
     }
 
     private companion object {
-        const val SEEDS_PER_PAGE = 2
-        const val PER_SEED = 10
-
         // Rating labels are not topics; searching them would just flood the feed.
         val IGNORED_TAGS = setOf("R-18", "R-18G", "R18", "R18G")
     }

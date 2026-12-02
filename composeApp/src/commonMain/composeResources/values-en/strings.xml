@@ -11,7 +11,7 @@
     <string name="ai_blocked">No</string>
     <string name="all">All</string>
     <string name="app_crash">Crash report!</string>
-    <string name="app_crash_message">We regret to inform you that Pixiv-MultiPlatform encountered an unrecoverable error during operation and the application will now close.\nTo help us fix this bug and prevent it from happening again, please close this dialog and click the button in the upper right corner to submit an error report.</string>
+    <string name="app_crash_message">We regret to inform you that EnjoyerPXV encountered an unrecoverable error during operation and the application will now close.\nTo help us fix this bug and prevent it from happening again, please close this dialog and click the button in the upper right corner to submit an error report.</string>
     <string name="app_crash_title">App crashed!</string>
     <string name="app_language">Language</string>
     <string name="app_language_feature_pr">you can issue for your language in Github</string>
@@ -186,7 +186,7 @@
     <string name="light_mode">Light</string>
     <string name="load_failed">Loading failed</string>
     <string name="loading">Loading</string>
-    <string name="login_guide">Now, we will proceed with the login operation.\nPixiv-MultiPlatform supports login via embedded browser and token login.\n1. Embedded browser login is suitable for first-time users of Pixiv-MultiPlatform. After entering your account credentials in the browser, the program will automatically parse the token and perform the login operation.\nNote: Using the embedded browser login on a computer requires downloading approximately 300M of Chromium kernel. If you are concerned about this, please use token login after logging in on your phone.\n2. Token login is suitable for users who have already used Pixiv-MultiPlatform on their phone and do not want to re-enter their account credentials on the computer.</string>
+    <string name="login_guide">Now, we will proceed with the login operation.\nEnjoyerPXV supports login via embedded browser and token login.\n1. Embedded browser login is suitable for first-time users of EnjoyerPXV. After entering your account credentials in the browser, the program will automatically parse the token and perform the login operation.\nNote: Using the embedded browser login on a computer requires downloading approximately 300M of Chromium kernel. If you are concerned about this, please use token login after logging in on your phone.\n2. Token login is suitable for users who have already used EnjoyerPXV on their phone and do not want to re-enter their account credentials on the computer.</string>
     <string name="login_session">Login Session</string>
     <string name="login_session_copied">Session copied. Do not share publicly.</string>
     <string name="login_sessions">Login Sessions</string>
@@ -200,8 +200,8 @@
     <string name="match_keyword">Keyword (novel only)</string>
     <string name="match_text">Text match (novel only)</string>
     <string name="match_title_caption">Title/caption match (illust/author only)</string>
-    <string name="multiapp_hint">This file is required to ensure Pixiv-MultiPlatform running correctly. Please do not delete this file!</string>
-    <string name="multiapp_not_allowed">Pixiv-MultiPlatform allows only one instance to run. Please close the existing instance</string>
+    <string name="multiapp_hint">This file is required to ensure EnjoyerPXV running correctly. Please do not delete this file!</string>
+    <string name="multiapp_not_allowed">EnjoyerPXV allows only one instance to run. Please close the existing instance</string>
     <string name="my_bookmark">My Bookmarks</string>
     <string name="my_follow">My Following</string>
     <string name="network_settings">Network</string>

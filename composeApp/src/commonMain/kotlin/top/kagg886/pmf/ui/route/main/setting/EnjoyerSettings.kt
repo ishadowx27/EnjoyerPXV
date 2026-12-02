@@ -1,0 +1,231 @@
+package top.kagg886.pmf.ui.route.main.setting
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.alorma.compose.settings.ui.SettingsMenuLink
+import com.alorma.compose.settings.ui.SettingsSlider
+import com.alorma.compose.settings.ui.SettingsSwitch
+import kotlin.math.roundToInt
+import top.kagg886.pmf.backend.EnjoyerConfig
+import top.kagg886.pmf.ui.component.settings.SettingsGroup
+
+/** Settings > EnjoyerPXV: everything added on top of Pixiv-MultiPlatform, tunable without a new build. */
+@Composable
+fun EnjoyerSettingsGroup() {
+    SettingsGroup(title = { Text("EnjoyerPXV") }) {
+        Text(
+            "Changes apply the next time a screen opens.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+
+        // Picture cards
+        SwitchPref("Download arrow on picture cards", "One tap saves the original", EnjoyerConfig.cardSaveButton) {
+            EnjoyerConfig.cardSaveButton = it
+        }
+        SliderPref("Download arrow size", "dp", 24..56, EnjoyerConfig.cardSaveButtonSize) {
+            EnjoyerConfig.cardSaveButtonSize = it
+        }
+        ChoicePref(
+            "Download arrow corner",
+            listOf(
+                "Bottom left" to EnjoyerConfig.CORNER_BOTTOM_START,
+                "Bottom right" to EnjoyerConfig.CORNER_BOTTOM_END,
+                "Top left" to EnjoyerConfig.CORNER_TOP_START,
+                "Top right" to EnjoyerConfig.CORNER_TOP_END,
+            ),
+            EnjoyerConfig.cardSaveButtonCorner,
+        ) { EnjoyerConfig.cardSaveButtonCorner = it }
+        ColorPref("Download arrow color", listOf("Theme" to 0L) + PALETTE, EnjoyerConfig.cardSaveButtonColor) {
+            EnjoyerConfig.cardSaveButtonColor = it
+        }
+        SwitchPref("Hold a picture to save it", "On cards, in the detail screen and in the gallery", EnjoyerConfig.longPressSave) {
+            EnjoyerConfig.longPressSave = it
+        }
+
+        // Detail screen
+        SliderPref("Views / likes / download box width", "dp", 64..140, EnjoyerConfig.statsBoxWidth) {
+            EnjoyerConfig.statsBoxWidth = it
+        }
+        SliderPref("Views / likes / download icon size", "dp", 18..44, EnjoyerConfig.statsIconSize) {
+            EnjoyerConfig.statsIconSize = it
+        }
+        SliderPref("Tag table columns", "", 1..5, EnjoyerConfig.tagColumns) {
+            EnjoyerConfig.tagColumns = it
+        }
+        ColorPref("Selected tag color", PALETTE, EnjoyerConfig.tagSelectedColor) {
+            EnjoyerConfig.tagSelectedColor = it
+        }
+        ColorPref("\"Search by tag(s)\" button color", PALETTE, EnjoyerConfig.tagSearchButtonColor) {
+            EnjoyerConfig.tagSearchButtonColor = it
+        }
+        SliderPref("\"Search by tag(s)\" button height", "dp", 36..80, EnjoyerConfig.tagSearchButtonHeight) {
+            EnjoyerConfig.tagSearchButtonHeight = it
+        }
+        SwitchPref(
+            "\"Find similar\" above the artist",
+            "Off: at the very bottom",
+            EnjoyerConfig.similarAboveAuthor,
+        ) { EnjoyerConfig.similarAboveAuthor = it }
+
+        // Gallery, messages, Back
+        SwitchPref("Tap anywhere to close the gallery", "Off: only taps outside the picture close it", EnjoyerConfig.galleryTapToClose) {
+            EnjoyerConfig.galleryTapToClose = it
+        }
+        SliderPref("Message duration", "s", 1..5, EnjoyerConfig.messageMillis / 1000) {
+            EnjoyerConfig.messageMillis = it * 1000
+        }
+        SwitchPref("Press Back twice to exit", "Off: one Back on the first screen exits", EnjoyerConfig.exitConfirm) {
+            EnjoyerConfig.exitConfirm = it
+        }
+
+        // Home feed
+        SwitchPref("Mix your tags into Home", "Most-searched terms, recent bookmark tags, bookmark tags", EnjoyerConfig.homeMixTags) {
+            EnjoyerConfig.homeMixTags = it
+        }
+        SliderPref("Your tags per Home page", "", 0..6, EnjoyerConfig.homeTagsPerPage) {
+            EnjoyerConfig.homeTagsPerPage = it
+        }
+        SliderPref("Works per tag", "", 1..30, EnjoyerConfig.homeWorksPerTag) {
+            EnjoyerConfig.homeWorksPerTag = it
+        }
+    }
+}
+
+private val PALETTE = listOf(
+    "Light blue" to EnjoyerConfig.LIGHT_BLUE,
+    "Lime green" to EnjoyerConfig.LIME_GREEN,
+    "Pixiv blue" to 0xFF0096FA,
+    "Pink" to 0xFFFF9EC4,
+    "Yellow" to 0xFFFFE066,
+    "Orange" to 0xFFFFA94D,
+    "Red" to 0xFFFF6B6B,
+    "Purple" to 0xFFB197FC,
+    "Teal" to 0xFF63E6BE,
+    "Grey" to 0xFFADB5BD,
+    "White" to 0xFFFFFFFF,
+)
+
+@Composable
+private fun SwitchPref(title: String, subtitle: String, initial: Boolean, save: (Boolean) -> Unit) {
+    var value by remember { mutableStateOf(initial) }
+    SettingsSwitch(
+        state = value,
+        title = { Text(title) },
+        subtitle = { Text(subtitle) },
+        onCheckedChange = {
+            value = it
+            save(it)
+        },
+    )
+}
+
+@Composable
+private fun SliderPref(title: String, unit: String, range: IntRange, initial: Int, save: (Int) -> Unit) {
+    var value by remember { mutableStateOf(initial.coerceIn(range)) }
+    SettingsSlider(
+        value = value.toFloat(),
+        valueRange = range.first.toFloat()..range.last.toFloat(),
+        onValueChange = {
+            value = it.roundToInt()
+            save(value)
+        },
+        title = { Text(title) },
+        subtitle = { Text("$value$unit") },
+    )
+}
+
+@Composable
+private fun ChoicePref(title: String, options: List<Pair<String, Int>>, initial: Int, save: (Int) -> Unit) {
+    var value by remember { mutableStateOf(initial) }
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SettingsMenuLink(
+            title = { Text(title) },
+            subtitle = { Text(options.firstOrNull { it.second == value }?.first ?: options.first().first) },
+            onClick = { open = true },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for ((label, option) in options) {
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        value = option
+                        save(option)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPref(title: String, options: List<Pair<String, Long>>, initial: Long, save: (Long) -> Unit) {
+    var value by remember { mutableStateOf(initial) }
+    var open by remember { mutableStateOf(false) }
+    SettingsMenuLink(
+        title = { Text(title) },
+        subtitle = { Text(options.firstOrNull { it.second == value }?.first ?: "Custom") },
+        action = { Swatch(value, selected = false) },
+        onClick = { open = true },
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((_, color) in options) {
+                        Swatch(
+                            color,
+                            selected = color == value,
+                            modifier = Modifier.clickable {
+                                value = color
+                                save(color)
+                                open = false
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        )
+    }
+}
+
+@Composable
+private fun Swatch(color: Long, selected: Boolean, modifier: Modifier = Modifier) {
+    val outline = MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(if (color == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(color.toInt()))
+            .border(if (selected) 3.dp else 1.dp, outline, CircleShape),
+    )
+}

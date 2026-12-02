@@ -87,7 +87,7 @@ fun AboutScreen() {
                     )
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        "${BuildConfig.APP_VERSION_NAME} | ${BuildConfig.APP_VERSION_CODE} (Code by kagg886)",
+                        "${BuildConfig.APP_VERSION_NAME} | ${BuildConfig.APP_VERSION_CODE} (based on Pixiv-MultiPlatform by kagg886)",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ListItemDefaults.colors().supportingTextColor,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -97,7 +97,7 @@ fun AboutScreen() {
                         val uri = LocalUriHandler.current
                         IconButton(
                             onClick = {
-                                uri.openUri("https://github.com/magic-cucumber/Pixiv-MultiPlatform")
+                                uri.openUri("https://github.com/ishadowx27/EnjoyerPXV")
                             },
                         ) {
                             Icon(imageVector = Github, contentDescription = null)
