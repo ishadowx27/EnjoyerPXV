@@ -670,6 +670,9 @@ expect fun openBrowser(link: String)
  */
 expect fun shareFile(file: Path, name: String = file.name, mime: String = "*/*")
 
+/** Opens the system share sheet with [text] (on desktop it is copied to the clipboard). */
+expect fun shareText(text: String)
+
 /**
  * # 复制图片到剪切板。
  *

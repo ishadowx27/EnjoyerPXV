@@ -1,3 +1,14 @@
+# EnjoyerPXV
+
+An Android Pixiv client for people who enjoy art: one-tap original downloads, a mixed personal Home feed,
+multi-tag search right from a work's tags, and a settings page for tuning everything.
+
+- **Download:** [latest release](https://github.com/ishadowx27/EnjoyerPXV/releases/latest)
+- **What's new:** [CHANGELOG.md](CHANGELOG.md)
+- **Based on:** [Pixiv-MultiPlatform](https://github.com/magic-cucumber/Pixiv-MultiPlatform) by kagg886 (GPL-3.0). The original project's README follows below.
+
+---
+
 > English Version is [→HERE](./README_EN.md)
 
 ---

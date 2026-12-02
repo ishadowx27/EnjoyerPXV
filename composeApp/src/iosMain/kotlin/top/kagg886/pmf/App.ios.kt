@@ -44,6 +44,20 @@ actual fun shareFile(file: Path, name: String, mime: String) {
     }
 }
 
+actual fun shareText(text: String) {
+    val controller = UIActivityViewController(
+        activityItems = listOf(text),
+        applicationActivities = null,
+    )
+    scope.launch {
+        UIApplication.sharedApplication.keyWindow?.rootViewController?.presentViewController(
+            controller,
+            true,
+            null,
+        )
+    }
+}
+
 @OptIn(ExperimentalForeignApi::class)
 actual suspend fun copyImageToClipboard(bitmap: ByteArray) {
     val board = UIPasteboard.generalPasteboard

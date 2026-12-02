@@ -38,6 +38,16 @@ actual fun shareFile(file: Path, name: String, mime: String) {
     }
 }
 
+actual fun shareText(text: String) {
+    with(PMFApplication.getApp()) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(send, null).apply { flags = FLAG_ACTIVITY_NEW_TASK })
+    }
+}
+
 actual suspend fun copyImageToClipboard(bitmap: ByteArray): Unit = throw UnsupportedOperationException()
 
 actual fun openBrowser(link: String) {

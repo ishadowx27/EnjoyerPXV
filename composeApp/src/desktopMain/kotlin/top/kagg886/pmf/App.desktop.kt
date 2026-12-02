@@ -23,6 +23,10 @@ actual fun shareFile(file: Path, name: String, mime: String) {
     Desktop.getDesktop().open(file.toFile())
 }
 
+actual fun shareText(text: String) {
+    Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+}
+
 actual suspend fun copyImageToClipboard(bitmap: ByteArray) {
     if (currentPlatform is Platform.Desktop.MacOS) {
         // 在mac上调命令行解决吧，不想写额外的动态库了

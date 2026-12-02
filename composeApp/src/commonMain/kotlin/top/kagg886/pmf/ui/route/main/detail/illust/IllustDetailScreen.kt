@@ -40,6 +40,7 @@ import coil3.compose.AsyncImagePainter.State
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import coil3.toUri
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.dokar.chiptextfield.util.runIf
 import kotlin.uuid.Uuid
@@ -56,6 +57,7 @@ import top.kagg886.filepicker.FilePicker
 import top.kagg886.filepicker.openFileSaver
 import top.kagg886.pixko.Tag
 import top.kagg886.pixko.module.illust.Illust
+import top.kagg886.pixko.module.illust.IllustImagesType
 import top.kagg886.pixko.module.illust.get
 import top.kagg886.pixko.module.search.SearchSort
 import top.kagg886.pixko.module.search.SearchTarget
@@ -353,7 +355,12 @@ private fun IllustPreview(
         if (preview) {
             ImagePreviewer(
                 onDismiss = { preview = false },
-                data = state.data, // preview should be show all
+                // The gallery always shows the full-size originals, whatever size the detail page uses.
+                data = if (illust.isUgoira) {
+                    state.data
+                } else {
+                    illust.contentImages[IllustImagesType.ORIGIN]?.map(String::toUri) ?: state.data
+                },
                 modifier = Modifier.fillMaxSize(),
                 startIndex = startIndex,
                 onQuickSave = { page, snack -> QuickSave.launch(illust, page, snack) },
@@ -625,47 +632,62 @@ private fun IllustPreview(
                                 )
                             },
                             supportingContent = {
-                                SelectionContainer {
-                                    HTMLRichText(
-                                        html = illust.caption.ifEmpty { stringResource(Res.string.no_description) },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = ListItemDefaults.colors().supportingTextColor,
-                                    )
+                                Column {
+                                    // Views right under the title, then the description.
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(View, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(illust.totalView.toString(), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    SelectionContainer {
+                                        HTMLRichText(
+                                            html = illust.caption.ifEmpty { stringResource(Res.string.no_description) },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = ListItemDefaults.colors().supportingTextColor,
+                                        )
+                                    }
                                 }
                             },
                         )
-                        // Views, likes and download stacked in a box of their own, with a line between each.
+                        // Share, like and download stacked in a box of their own, with a line between each.
+                        // Tapping anywhere in a cell triggers it.
                         Column(modifier = Modifier.width(statsWidth)) {
-                            StatCell {
+                            StatCell(onClick = {
+                                shareText("${illust.title} / ${illust.user.name}\n${AppConfig.customShareDomain}/artworks/${illust.id}")
+                            }) {
                                 Icon(
-                                    imageVector = View,
+                                    imageVector = Icons.Default.Share,
                                     contentDescription = null,
                                     modifier = Modifier.size(iconSize),
                                 )
-                                Text(illust.totalView.toString(), style = MaterialTheme.typography.labelMedium)
+                                Text(stringResource(Res.string.share), style = MaterialTheme.typography.labelMedium)
                             }
                             HorizontalDivider(color = line)
-                            StatCell {
-                                var betterFavoriteDialog by remember {
-                                    mutableStateOf(false)
-                                }
-                                if (betterFavoriteDialog) {
-                                    TagFavoriteDialog(
-                                        tags = illust.tags,
-                                        title = { Text(stringResource(Res.string.bookmark_extra_options)) },
-                                        confirm = { tags, publicity ->
-                                            model.likeIllust(publicity, tags).join()
-                                            betterFavoriteDialog = false
-                                        },
-                                        cancel = {
-                                            betterFavoriteDialog = false
-                                        },
-                                    )
-                                }
 
-                                val illust by illustRouter.collectLatest(illust)
+                            var betterFavoriteDialog by remember {
+                                mutableStateOf(false)
+                            }
+                            if (betterFavoriteDialog) {
+                                TagFavoriteDialog(
+                                    tags = illust.tags,
+                                    title = { Text(stringResource(Res.string.bookmark_extra_options)) },
+                                    confirm = { tags, publicity ->
+                                        model.likeIllust(publicity, tags).join()
+                                        betterFavoriteDialog = false
+                                    },
+                                    cancel = {
+                                        betterFavoriteDialog = false
+                                    },
+                                )
+                            }
+                            val liveIllust by illustRouter.collectLatest(illust)
+                            StatCell(
+                                onClick = { if (liveIllust.isBookMarked) model.disLikeIllust() else model.likeIllust() },
+                                onDoubleClick = { betterFavoriteDialog = true },
+                            ) {
                                 FavoriteButton(
-                                    isFavorite = illust.isBookMarked,
+                                    isFavorite = liveIllust.isBookMarked,
                                     modifier = Modifier.size(iconSize),
                                     onDoubleClick = { betterFavoriteDialog = true },
                                 ) {
@@ -678,11 +700,12 @@ private fun IllustPreview(
                                         return@FavoriteButton
                                     }
                                 }
-                                RollingNumber(illust.totalBookmarks)
+                                RollingNumber(liveIllust.totalBookmarks)
                             }
                             HorizontalDivider(color = line)
+
                             val quickSave = rememberQuickSave()
-                            StatCell {
+                            StatCell(onClick = { quickSave(illust, null) }) {
                                 // One tap saves every page's original (GIF for ugoira) to the remembered folder.
                                 IconButton(
                                     onClick = { quickSave(illust, null) },
@@ -753,9 +776,17 @@ private fun LazyListScope.similarItem(illust: Illust, stack: MutableList<NavKey>
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun StatCell(content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+private fun StatCell(
+    onClick: () -> Unit,
+    onDoubleClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) = Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
+        .padding(vertical = 8.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
     content = content,
 )
