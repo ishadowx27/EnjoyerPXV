@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Builds only need to read the code.
+permissions:
+  contents: read
+
 jobs:
   build-android:
     runs-on: ubuntu-latest

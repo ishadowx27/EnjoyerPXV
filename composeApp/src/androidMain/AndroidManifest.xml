@@ -4,9 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
-            android:usesCleartextTraffic="true"
+            android:usesCleartextTraffic="false"
+            android:networkSecurityConfig="@xml/network_security_config"
             android:name=".PMFApplication"
-            android:allowBackup="true"
+            android:allowBackup="false"
             android:enableOnBackInvokedCallback="true"
             android:icon="@mipmap/ic_launcher"
             android:label="${APP_NAME}"
@@ -23,7 +24,7 @@
         </activity>
 
         <activity
-                android:exported="true"
+                android:exported="false"
                 android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
                 android:name=".CrashActivity">
         </activity>

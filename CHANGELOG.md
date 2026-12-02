@@ -2,6 +2,29 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.0.6
+
+**Similar Posts**
+- **New name:** "Similar Illust" is now **Similar Posts**.
+- **Two modes, picked with buttons at the top:**
+  - **Similar/Recent:** Pixiv's own related works, which lean towards recent uploads.
+  - **Timeless:** works sharing the post's main tags from any year. The all-time most popular come first, then the rest from the oldest upload onwards.
+- **No repeats:** works you already liked are left out of both modes.
+
+**Gallery bugfixes**
+- **Full-size pictures:** the gallery now opens the large original. It used to show a copy shrunk to screen size, which went blurry when zoomed.
+- **More zoom:** you can zoom in up to 4× the full-size picture.
+
+**Bug fixes**
+- **Home keeps loading:** Home no longer stops loading when a whole batch is made of works you already liked.
+- **No hidden files:** a work whose title starts with a dot no longer saves as a hidden file.
+
+**Security fixes**
+- **No plain HTTP:** the app only connects over secure HTTPS, except to your own phone (for local proxy tools).
+- **Login kept out of backups:** your Pixiv login and settings are no longer copied into Android backups.
+- **Crash screen locked:** other apps can no longer open EnjoyerPXV's crash screen or crash the app through it.
+- **Safer release builds:** the tool that publishes releases is pinned to an exact, reviewed version, and normal builds get read-only access to the project.
+
 ## v3.0.5
 
 - **Likes stick:** a like no longer disappears when you open another work and come back. The app updates its saved copy of the work as soon as you like it, and the heart always follows the newest information.

@@ -124,7 +124,8 @@ object QuickSave : KoinComponent {
     }
 
     private fun fileBase(illust: Illust): String {
-        val title = illust.title.replace(Regex("""[\\/:*?"<>|\n\r\t]"""), "_").trim().take(60)
+        // Strip characters that are unsafe in file names, and leading dots so files are never hidden.
+        val title = illust.title.replace(Regex("""[\\/:*?"<>|\n\r\t\u0000]"""), "_").trim().trimStart('.').take(60)
         return if (title.isEmpty()) "${illust.id}" else "${title}_${illust.id}"
     }
 

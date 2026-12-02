@@ -41,10 +41,14 @@ import coil3.SingletonImageLoader
 import coil3.Uri
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.dokar.chiptextfield.util.runIf
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
+import me.saket.telephoto.zoomable.ZoomLimit
+import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableContentLocation
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.zoomable
@@ -212,9 +216,19 @@ fun ImagePreviewer(
                 }
             }
 
-            val state = rememberZoomableState()
+            // Decode the picture at full size (up to 4096 px) instead of screen size, so it stays sharp when zoomed;
+            // zoom limits are measured against the decoded size, so this also lifts the zoom cap.
+            val state = rememberZoomableState(zoomSpec = ZoomSpec(maximum = ZoomLimit(factor = 4f)))
+            val platformContext = LocalPlatformContext.current
+            val request = remember(data[it]) {
+                ImageRequest.Builder(platformContext)
+                    .data(data[it])
+                    .size(FULL_DECODE_PX)
+                    .precision(Precision.INEXACT)
+                    .build()
+            }
             AsyncImage(
-                model = data[it],
+                model = request,
                 contentDescription = null,
                 onSuccess = { s ->
                     val size = Size(s.result.image.width.toFloat(), s.result.image.height.toFloat())
@@ -319,3 +333,5 @@ fun PlatformContext.readBytes(key: String) = run {
         }
     }
 }
+
+private const val FULL_DECODE_PX = 4096

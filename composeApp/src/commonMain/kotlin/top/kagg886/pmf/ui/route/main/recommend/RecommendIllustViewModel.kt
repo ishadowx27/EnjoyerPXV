@@ -67,7 +67,14 @@ class RecommendIllustViewModel : IllustFetchViewModel() {
 
         // Works you already liked are left out; they live in the Liked tab.
         val mixed = recommended.await() + searched.awaitAll().flatten()
-        mixed.filterNot { it.isBookMarked }.shuffled()
+        var fresh = mixed.filterNot { it.isBookMarked }
+        // An empty page would end the feed, so if everything here was already liked, pull more recommendations.
+        var extra = 0
+        while (fresh.isEmpty() && !recommendDone && extra < 3) {
+            fresh = nextRecommended(page + 1).filterNot { it.isBookMarked }
+            extra++
+        }
+        fresh.shuffled()
     }
 
     private suspend fun nextRecommended(page: Int): List<Illust> {
