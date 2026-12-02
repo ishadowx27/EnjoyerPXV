@@ -17,18 +17,22 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.buildAnnotatedString
@@ -36,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter.State
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
@@ -58,7 +63,10 @@ import top.kagg886.filepicker.openFileSaver
 import top.kagg886.pixko.Tag
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pixko.module.illust.IllustImagesType
+import top.kagg886.pixko.module.illust.IllustResult
 import top.kagg886.pixko.module.illust.get
+import top.kagg886.pixko.module.illust.getRelatedIllust
+import top.kagg886.pixko.module.illust.getRelatedIllustNext
 import top.kagg886.pixko.module.search.SearchSort
 import top.kagg886.pixko.module.search.SearchTarget
 import top.kagg886.pmf.*
@@ -66,6 +74,7 @@ import top.kagg886.pmf.backend.AppConfig
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.Platform
 import top.kagg886.pmf.backend.currentPlatform
+import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.useTempFile
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.*
@@ -719,6 +728,13 @@ private fun IllustPreview(
                     }
                 }
             }
+            // Appears once you like the work: other works that people who liked this one also liked.
+            item(key = "also_liked") {
+                val liked by illustRouter.collectLatest(illust)
+                if (liked.isBookMarked) {
+                    PeopleAlsoLiked(illust)
+                }
+            }
             item(key = "tags") {
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     TagTable(illust, onBlock = { model.blackTag(it) })
@@ -887,6 +903,88 @@ private fun TagTable(illust: Illust, onBlock: (Tag) -> Unit) {
         if (any) {
             TextButton(onClick = { showBlockDialog = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(Res.string.filter_add, stringResource(Res.string.tags)))
+            }
+        }
+    }
+}
+
+/** A tap-to-expand / tap-to-hide box with up to 50 random works that people who liked [illust] also liked. */
+@Composable
+private fun PeopleAlsoLiked(illust: Illust) {
+    val stack = LocalNavBackStack.current
+    var expanded by remember(illust.id) { mutableStateOf(false) }
+    var works by remember(illust.id) { mutableStateOf<List<Illust>?>(null) }
+    var failed by remember(illust.id) { mutableStateOf(false) }
+
+    LaunchedEffect(illust.id, expanded) {
+        if (!expanded || works != null) return@LaunchedEffect
+        failed = false
+        runCatching {
+            val client = PixivConfig.newAccountFromConfig()
+            val all = mutableListOf<Illust>()
+            var page: IllustResult? = client.getRelatedIllust(illust.id.toLong())
+            var pages = 0
+            while (page != null && pages < 4) {
+                all += page.illusts
+                pages++
+                page = if (all.size >= 120) null else client.getRelatedIllustNext(page)
+            }
+            all.distinctBy { it.id }.filter { it.id != illust.id }.shuffled().take(50)
+        }.onSuccess { works = it }.onFailure { failed = true }
+    }
+
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text("People also liked") },
+            trailingContent = {
+                Icon(
+                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (expanded) "Hide" else "Show",
+                )
+            },
+            modifier = Modifier.clickable { expanded = !expanded },
+        )
+        if (!expanded) return@OutlinedCard
+        val list = works
+        when {
+            failed -> TextButton(
+                onClick = {
+                    failed = false
+                    works = null
+                    expanded = false
+                },
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) { Text("Couldn't load. Tap to close and try again") }
+
+            list == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            list.isEmpty() -> Text("Nothing found", modifier = Modifier.padding(16.dp))
+
+            else -> Column(
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val ids = list.map { it.id }
+                list.chunked(3).forEachIndexed { rowIndex, row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEachIndexed { col, work ->
+                            AsyncImage(
+                                model = work.imageUrls.content,
+                                contentDescription = work.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { stack += IllustDetailRoute(rowIndex * 3 + col, ids) },
+                            )
+                        }
+                        // Keep the last row's pictures the same size as the others.
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
     }

@@ -8,7 +8,8 @@ import com.russhwolf.settings.long
 /** Everything EnjoyerPXV adds on top of Pixiv-MultiPlatform that can be tuned from Settings > EnjoyerPXV. */
 object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     // Picture cards
-    var cardSaveButton by boolean("card_save_button", true)
+    // Off since 2.0.3 (holding a picture saves it); can be turned back on in Settings.
+    var cardSaveButton by boolean("card_save_button_v2", false)
     var cardSaveButtonSize by int("card_save_button_size", 32)
     var cardSaveButtonCorner by int("card_save_button_corner", CORNER_BOTTOM_START)
     var cardSaveButtonColor by long("card_save_button_color", 0L) // 0 = theme color

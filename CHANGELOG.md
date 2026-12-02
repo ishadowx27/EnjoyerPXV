@@ -3,6 +3,11 @@
 EnjoyerPXV is an Android Pixiv client built on [Pixiv-MultiPlatform](https://github.com/magic-cucumber/Pixiv-MultiPlatform) by kagg886.
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.0.3
+
+- **People also liked:** once you like a work, a new box appears above its tags. Tap it to open up to 50 random works that people who liked it also liked; tap again to hide them.
+- **Cleaner picture cards:** the download arrow on picture thumbnails is gone, since holding a picture saves it. The Download button below a work's pictures stays. The arrow can be turned back on in Settings → EnjoyerPXV.
+
 ## v2.0.2
 
 - **New Liked tab:** your bookmarks are now a main tab, third on the bottom bar. The star button opens the bookmark filters.
