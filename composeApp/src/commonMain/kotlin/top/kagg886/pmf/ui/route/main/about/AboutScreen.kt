@@ -104,7 +104,7 @@ fun AboutScreen() {
                         }
                         IconButton(
                             onClick = {
-                                uri.openUri("https://pmf.kagg886.top")
+                                uri.openUri("https://github.com/ishadowx27/EnjoyerPXV/releases")
                             },
                         ) {
                             Icon(imageVector = Icons.Default.Home, contentDescription = null)

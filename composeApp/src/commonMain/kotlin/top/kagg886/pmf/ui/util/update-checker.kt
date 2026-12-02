@@ -1,7 +1,6 @@
 package top.kagg886.pmf.ui.util
 
 import androidx.lifecycle.ViewModel
-import arrow.fx.coroutines.parZip
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.nullableString
 import io.ktor.client.*
@@ -100,25 +99,12 @@ class UpdateCheckViewModel(
             return@intent
         }
 
-        suspend fun fetchKagg886Release(): Result<Release> = runCatching {
-            net.get("https://api.github.com/repos/kagg886/Pixiv-MultiPlatform/releases/latest").body()
+        // EnjoyerPXV updates come only from its own GitHub releases.
+        suspend fun fetchEnjoyerRelease(): Result<Release> = runCatching {
+            net.get("https://api.github.com/repos/ishadowx27/EnjoyerPXV/releases/latest").body()
         }
 
-        suspend fun fetchMagicCucumberRelease(): Result<Release> = runCatching {
-            net.get("https://api.github.com/repos/magic-cucumber/Pixiv-MultiPlatform/releases/latest").body()
-        }
-
-        suspend fun fetchFallbackRelease(): Result<Release> = runCatching {
-            net.get("https://pmf.kagg886.top/fallback.json").body()
-        }
-
-        val results = parZip(
-            { fetchKagg886Release() },
-            { fetchMagicCucumberRelease() },
-            { fetchFallbackRelease() },
-        ) { kagg886, magicCucumber, fallback ->
-            listOf(kagg886, magicCucumber, fallback)
-        }
+        val results = listOf(fetchEnjoyerRelease())
 
         val latest = results
             .mapNotNull { result ->

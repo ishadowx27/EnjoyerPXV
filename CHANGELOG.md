@@ -1,7 +1,12 @@
 # EnjoyerPXV changelog
 
-EnjoyerPXV is an Android Pixiv client built on [Pixiv-MultiPlatform](https://github.com/magic-cucumber/Pixiv-MultiPlatform) by kagg886.
 Every change can be tuned in **Settings → EnjoyerPXV**.
+
+## v3.0.4
+
+- **No repeats of what you liked:** works you already liked no longer show up in Home or in "People also liked". They're all in the Liked tab.
+- **Updates from EnjoyerPXV only:** the app checks this project's Releases for updates and downloads the APK from there.
+- **Android only:** the project page, issue forms and builds now cover Android only.
 
 ## v2.0.3
 

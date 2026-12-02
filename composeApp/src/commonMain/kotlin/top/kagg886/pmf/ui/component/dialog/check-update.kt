@@ -15,7 +15,6 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.pmf.BuildConfig
 import top.kagg886.pmf.LocalSnackBarHost
-import top.kagg886.pmf.backend.currentPlatform
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.util.UpdateCheckSideEffect
 import top.kagg886.pmf.ui.util.UpdateCheckState
@@ -56,7 +55,7 @@ private fun UpdateCheckDialogContent(state: UpdateCheckState) {
                     },
                     confirmButton = {
                         val uri = state.release.assets.find {
-                            it.name.startsWith(currentPlatform.name)
+                            it.name.endsWith(".apk")
                         }
                         if (uri == null) {
                             Text(stringResource(Res.string.platform_not_support), modifier = Modifier.padding(ButtonDefaults.TextButtonContentPadding))

@@ -118,7 +118,7 @@ fun CrashApp(
 
 //                                },
 //                            )
-                            handler.openUri("https://github.com/magic-cucumber/Pixiv-MultiPlatform/issues/new/choose")
+                            handler.openUri("https://github.com/ishadowx27/EnjoyerPXV/issues/new/choose")
                         }) {
                             Icon(imageVector = Github, contentDescription = null)
                         }

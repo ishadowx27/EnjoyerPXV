@@ -924,12 +924,13 @@ private fun PeopleAlsoLiked(illust: Illust) {
             val all = mutableListOf<Illust>()
             var page: IllustResult? = client.getRelatedIllust(illust.id.toLong())
             var pages = 0
-            while (page != null && pages < 4) {
+            while (page != null && pages < 6) {
                 all += page.illusts
                 pages++
                 page = if (all.size >= 120) null else client.getRelatedIllustNext(page)
             }
-            all.distinctBy { it.id }.filter { it.id != illust.id }.shuffled().take(50)
+            // Works you already liked are left out; they live in the Liked tab.
+            all.distinctBy { it.id }.filter { it.id != illust.id && !it.isBookMarked }.shuffled().take(50)
         }.onSuccess { works = it }.onFailure { failed = true }
     }
 
