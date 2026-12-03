@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -932,7 +933,8 @@ private fun PeopleAlsoLiked(illust: Illust) {
         AlsoLikedMemory.save(illust.id, expanded, works)
     }
 
-    LaunchedEffect(illust.id, expanded) {
+    var reloads by remember(illust.id) { mutableStateOf(0) }
+    LaunchedEffect(illust.id, expanded, reloads) {
         if (!expanded || works != null) return@LaunchedEffect
         failed = false
         runCatching {
@@ -990,7 +992,9 @@ private fun PeopleAlsoLiked(illust: Illust) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val ids = list.map { it.id }
-                list.chunked(3).forEachIndexed { rowIndex, row ->
+                // A Refresh tile sits in the first free spot after the last picture (on a new row if the last is full).
+                val rows = list.chunked(3).let { if (it.last().size == 3) it + listOf(emptyList()) else it }
+                rows.forEachIndexed { rowIndex, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEachIndexed { col, work ->
                             AsyncImage(
@@ -1004,8 +1008,28 @@ private fun PeopleAlsoLiked(illust: Illust) {
                                     .clickable { stack += IllustDetailRoute(rowIndex * 3 + col, ids) },
                             )
                         }
+                        if (rowIndex == rows.lastIndex) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .clickable {
+                                        // Throw away this list and load a new random one.
+                                        works = null
+                                        reloads++
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null)
+                                    Text("Refresh", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
                         // Keep the last row's pictures the same size as the others.
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(3 - row.size - (if (rowIndex == rows.lastIndex) 1 else 0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

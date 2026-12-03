@@ -2,6 +2,10 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.0.8
+
+- **Refresh in People also liked:** a Refresh tile now sits in the empty spot after the last picture (or on a new row if the last row is full). Tap it to clear the saved list and get a new random set, without closing the box.
+
 ## v3.0.7
 
 **Gallery bugfix**
