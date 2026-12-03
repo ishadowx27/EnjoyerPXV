@@ -49,6 +49,16 @@
 
 R-18 works appear only when your Pixiv account allows them (pixiv.net → Settings → Viewing restrictions).
 
+### Verify your download
+
+Official EnjoyerPXV APKs (v3.0.7 and later) are signed with this certificate:
+
+```
+SHA-256: BE:B5:22:6E:27:DA:B8:83:B2:8C:1C:AF:DE:58:00:9C:57:B1:DE:6E:BF:FF:84:8F:57:2D:59:8C:BC:E8:09:75
+```
+
+An APK with any other signature did not come from this project.
+
 Older versions stay available on the [Releases](https://github.com/ishadowx27/EnjoyerPXV/releases) page, each with its own notes.
 
 ## License

@@ -2,6 +2,18 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.0.7
+
+**Bug fix: Android's "Install anyway" warning**
+- **The problem:** every EnjoyerPXV APK was signed with the original project's *public demo key*. Its password ("123456") was published in the code, and every copy of that project used the same key. Android checks who signed an app before installing it. A key that anyone can use can't be tied to a trusted developer, so Android showed its unknown-developer warning and asked you to install anyway.
+- **The security risk:** anyone could have used that public key to build a fake "update" that Android would accept over EnjoyerPXV.
+- **The fix:**
+  - EnjoyerPXV is now signed with its own private key. The key is stored only in the project's encrypted GitHub secrets and is never in the code.
+  - Every release is checked to be signed with that key before it is published.
+  - The public demo key has been removed from the project.
+- **New app ID:** the app now has its own permanent ID, `io.github.ishadowx27.enjoyerpxv`. It replaces the one borrowed from the original project, so it can be registered to EnjoyerPXV's developer with Google (Android developer verification).
+- **One-time switch:** because the key and app ID changed, Android installs v3.0.7 as a new app. Install it, log in once, then uninstall the older EnjoyerPXV. Later updates install normally on top.
+
 ## v3.0.6
 
 **Similar Posts**

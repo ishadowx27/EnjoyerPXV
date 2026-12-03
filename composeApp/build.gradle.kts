@@ -280,12 +280,17 @@ android {
     }
 
     signingConfigs {
-        create("test") {
-            storeFile = file("app.jks")
-            storePassword = "123456"
-
-            keyAlias = "kagg886"
-            keyPassword = "123456"
+        // EnjoyerPXV's private release key. GitHub provides it from the project's secrets
+        // (SIGNING_KEYSTORE_BASE64 / SIGNING_STORE_PASSWORD); it is never stored in the code.
+        val keystore = System.getenv("SIGNING_KEYSTORE_PATH")
+        if (keystore != null) {
+            create("enjoyerpxv") {
+                storeFile = file(keystore)
+                storeType = "pkcs12"
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "enjoyerpxv"
+                keyPassword = System.getenv("SIGNING_STORE_PASSWORD")
+            }
         }
     }
 
@@ -297,7 +302,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = pkgName
+        // EnjoyerPXV's own permanent app ID, so it can be registered to its developer with Google.
+        applicationId = "io.github.ishadowx27.enjoyerpxv"
         minSdk = prop("MIN_SDK").toInt()
         targetSdk = prop("TARGET_SDK").toInt()
         versionCode = pkgCode
@@ -316,20 +322,19 @@ android {
         }
     }
     buildTypes {
-        val signConfig = signingConfigs.getByName("test")
+        // Releases are signed with the private key when it is available; plain test builds (CI checks)
+        // fall back to Android's throwaway debug key and must never be published.
+        val releaseSigning = signingConfigs.findByName("enjoyerpxv") ?: signingConfigs.getByName("debug")
 
         getByName("release") {
-            // EnjoyerPXV: installs next to the official app instead of clashing with it.
-            applicationIdSuffix = ".tony"
             manifestPlaceholders["APP_NAME"] = "EnjoyerPXV"
             isMinifyEnabled = proguardEnable
             isShrinkResources = proguardEnable
             proguardFiles("core-rules.pro")
-            signingConfig = signConfig
+            signingConfig = releaseSigning
         }
 
         getByName("debug") {
-            signingConfig = signConfig
             manifestPlaceholders["APP_NAME"] = "${rootProject.name} (Debug)"
             applicationIdSuffix = ".debug"
         }
