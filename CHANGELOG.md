@@ -7,6 +7,13 @@ Every change can be tuned in **Settings → EnjoyerPXV**.
 **Gallery bugfix**
 - **Opens filled:** tapping a picture now opens it already zoomed to fill the screen, the same view a double tap gave, starting at the top, so you can drag up, down and around to see all of it. You can switch this off in Settings → EnjoyerPXV.
 
+**People also liked**
+- **Stays open:** when you open a picture from "People also liked" and go back, the box is still open, at the same spot, with the same pictures.
+- **New pictures on demand:** it only closes when you close it yourself, and closing it clears the list, so the next time you open it you get a fresh set.
+
+**Traffic-light buttons**
+- **Clear colors:** Share is red, Like is yellow and Download is green, in light and dark mode alike. Each color can be changed in Settings → EnjoyerPXV.
+
 **Bug fix: Android's "Install anyway" warning**
 - **The problem:** every EnjoyerPXV APK was signed with the original project's *public demo key*. Its password ("123456") was published in the code, and every copy of that project used the same key. Android checks who signed an app before installing it. A key that anyone can use can't be tied to a trusted developer, so Android showed its unknown-developer warning and asked you to install anyway.
 - **The security risk:** anyone could have used that public key to build a fake "update" that Android would accept over EnjoyerPXV.

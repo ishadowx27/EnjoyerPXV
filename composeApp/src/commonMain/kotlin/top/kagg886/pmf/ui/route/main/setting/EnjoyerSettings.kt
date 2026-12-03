@@ -73,6 +73,9 @@ fun EnjoyerSettingsGroup() {
         SliderPref("Views / likes / download icon size", "dp", 18..44, EnjoyerConfig.statsIconSize) {
             EnjoyerConfig.statsIconSize = it
         }
+        ColorPref("Share button color", PALETTE, EnjoyerConfig.shareColor) { EnjoyerConfig.shareColor = it }
+        ColorPref("Like button color", PALETTE, EnjoyerConfig.likeColor) { EnjoyerConfig.likeColor = it }
+        ColorPref("Download button color", PALETTE, EnjoyerConfig.downloadColor) { EnjoyerConfig.downloadColor = it }
         SliderPref("Tag table columns", "", 1..5, EnjoyerConfig.tagColumns) {
             EnjoyerConfig.tagColumns = it
         }
@@ -119,6 +122,9 @@ fun EnjoyerSettingsGroup() {
 }
 
 private val PALETTE = listOf(
+    "Traffic red" to EnjoyerConfig.TRAFFIC_RED,
+    "Traffic yellow" to EnjoyerConfig.TRAFFIC_YELLOW,
+    "Traffic green" to EnjoyerConfig.TRAFFIC_GREEN,
     "Light blue" to EnjoyerConfig.LIGHT_BLUE,
     "Lime green" to EnjoyerConfig.LIME_GREEN,
     "Pixiv blue" to 0xFF0096FA,

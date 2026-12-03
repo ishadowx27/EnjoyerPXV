@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -662,7 +663,7 @@ private fun IllustPreview(
                         // Share, like and download stacked in a box of their own, with a line between each.
                         // Tapping anywhere in a cell triggers it.
                         Column(modifier = Modifier.width(statsWidth)) {
-                            StatCell(onClick = {
+                            StatCell(color = Color(EnjoyerConfig.shareColor.toInt()), onClick = {
                                 shareText("${illust.title} / ${illust.user.name}\n${AppConfig.customShareDomain}/artworks/${illust.id}")
                             }) {
                                 Icon(
@@ -692,6 +693,7 @@ private fun IllustPreview(
                             }
                             val liveIllust by illustRouter.collectLatest(illust)
                             StatCell(
+                                color = Color(EnjoyerConfig.likeColor.toInt()),
                                 onClick = { if (liveIllust.isBookMarked) model.disLikeIllust() else model.likeIllust() },
                                 onDoubleClick = { betterFavoriteDialog = true },
                             ) {
@@ -714,7 +716,7 @@ private fun IllustPreview(
                             HorizontalDivider(color = line)
 
                             val quickSave = rememberQuickSave()
-                            StatCell(onClick = { quickSave(illust, null) }) {
+                            StatCell(color = Color(EnjoyerConfig.downloadColor.toInt()), onClick = { quickSave(illust, null) }) {
                                 // One tap saves every page's original (GIF for ugoira) to the remembered folder.
                                 IconButton(
                                     onClick = { quickSave(illust, null) },
@@ -795,17 +797,25 @@ private fun LazyListScope.similarItem(illust: Illust, stack: MutableList<NavKey>
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun StatCell(
+    color: Color,
     onClick: () -> Unit,
     onDoubleClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) = Column(
-    modifier = Modifier
-        .fillMaxWidth()
-        .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
-        .padding(vertical = 8.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    content = content,
-)
+) {
+    // Fixed traffic-light colors in light and dark mode: red share, yellow like, green download (Settings > EnjoyerPXV).
+    val onColor = if (color.luminance() > 0.5f) Color.Black else Color.White
+    CompositionLocalProvider(LocalContentColor provides onColor) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(color)
+                .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
+                .padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
+    }
+}
 
 /**
  * Tags in a table with visible lines. Tap or hold a tag to select it (it turns light blue); the round button below
@@ -912,9 +922,15 @@ private fun TagTable(illust: Illust, onBlock: (Tag) -> Unit) {
 @Composable
 private fun PeopleAlsoLiked(illust: Illust) {
     val stack = LocalNavBackStack.current
-    var expanded by remember(illust.id) { mutableStateOf(false) }
-    var works by remember(illust.id) { mutableStateOf<List<Illust>?>(null) }
+    // Open/closed state and the list are kept for the whole session, so opening a post from here and coming back
+    // finds the box still open with the same pictures. Only closing it by hand clears the list for a fresh one.
+    val saved = AlsoLikedMemory.of(illust.id)
+    var expanded by remember(illust.id) { mutableStateOf(saved.expanded) }
+    var works by remember(illust.id) { mutableStateOf(saved.works) }
     var failed by remember(illust.id) { mutableStateOf(false) }
+    LaunchedEffect(expanded, works) {
+        AlsoLikedMemory.save(illust.id, expanded, works)
+    }
 
     LaunchedEffect(illust.id, expanded) {
         if (!expanded || works != null) return@LaunchedEffect
@@ -943,7 +959,13 @@ private fun PeopleAlsoLiked(illust: Illust) {
                     contentDescription = if (expanded) "Hide" else "Show",
                 )
             },
-            modifier = Modifier.clickable { expanded = !expanded },
+            modifier = Modifier.clickable {
+                if (expanded) {
+                    // Closed by hand: forget this list, so the next opening loads a fresh one.
+                    works = null
+                }
+                expanded = !expanded
+            },
         )
         if (!expanded) return@OutlinedCard
         val list = works
@@ -988,5 +1010,21 @@ private fun PeopleAlsoLiked(illust: Illust) {
                 }
             }
         }
+    }
+}
+
+/** Remembers each post's "People also liked" box (open or closed, and its pictures) while the app is running. */
+private object AlsoLikedMemory {
+    class Entry(val expanded: Boolean, val works: List<Illust>?)
+
+    private val entries = LinkedHashMap<Int, Entry>()
+
+    fun of(id: Int): Entry = entries[id] ?: Entry(expanded = false, works = null)
+
+    fun save(id: Int, expanded: Boolean, works: List<Illust>?) {
+        entries.remove(id)
+        entries[id] = Entry(expanded, works)
+        // Keep memory small: only the 30 most recently used posts.
+        while (entries.size > 30) entries.remove(entries.keys.first())
     }
 }

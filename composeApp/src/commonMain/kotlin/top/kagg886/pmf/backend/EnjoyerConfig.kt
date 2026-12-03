@@ -18,6 +18,9 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     // Detail screen
     var statsBoxWidth by int("stats_box_width", 88)
     var statsIconSize by int("stats_icon_size", 28)
+    var shareColor by long("share_color", TRAFFIC_RED)
+    var likeColor by long("like_color", TRAFFIC_YELLOW)
+    var downloadColor by long("download_color", TRAFFIC_GREEN)
     var tagColumns by int("tag_columns", 3)
     var tagSelectedColor by long("tag_selected_color", LIGHT_BLUE)
     var tagSearchButtonColor by long("tag_search_button_color", LIME_GREEN)
@@ -44,4 +47,7 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
 
     const val LIGHT_BLUE = 0xFFADD8E6
     const val LIME_GREEN = 0xFF32CD32
+    const val TRAFFIC_RED = 0xFFE53935
+    const val TRAFFIC_YELLOW = 0xFFFDD835
+    const val TRAFFIC_GREEN = 0xFF43A047
 }
