@@ -95,6 +95,9 @@ fun EnjoyerSettingsGroup() {
         SwitchPref("Tap anywhere to close the gallery", "Off: only taps outside the picture close it", EnjoyerConfig.galleryTapToClose) {
             EnjoyerConfig.galleryTapToClose = it
         }
+        SwitchPref("Gallery opens zoomed to fill the screen", "Drag to see the rest. Off: opens showing the whole picture", EnjoyerConfig.galleryOpenFilled) {
+            EnjoyerConfig.galleryOpenFilled = it
+        }
         SliderPref("Message duration", "s", 1..5, EnjoyerConfig.messageMillis / 1000) {
             EnjoyerConfig.messageMillis = it * 1000
         }

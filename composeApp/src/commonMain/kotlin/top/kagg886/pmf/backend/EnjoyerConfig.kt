@@ -26,6 +26,7 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
 
     // Gallery
     var galleryTapToClose by boolean("gallery_tap_to_close", true)
+    var galleryOpenFilled by boolean("gallery_open_filled", true)
 
     // Messages and navigation
     var messageMillis by int("message_millis", 1000)

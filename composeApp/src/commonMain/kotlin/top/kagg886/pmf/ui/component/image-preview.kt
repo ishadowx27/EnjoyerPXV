@@ -1,5 +1,6 @@
 package top.kagg886.pmf.ui.component
 
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,11 +30,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -45,6 +50,7 @@ import coil3.request.ImageRequest
 import coil3.size.Precision
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.dokar.chiptextfield.util.runIf
+import kotlin.math.max
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.ZoomLimit
@@ -227,6 +233,17 @@ fun ImagePreviewer(
                     .precision(Precision.INEXACT)
                     .build()
             }
+            // Open already zoomed to fill the screen (like a double tap), starting at the top, so you can drag around.
+            var viewport by remember { mutableStateOf(IntSize.Zero) }
+            var pictureSize by remember(data[it]) { mutableStateOf<Size?>(null) }
+            LaunchedEffect(viewport, pictureSize) {
+                val picture = pictureSize ?: return@LaunchedEffect
+                if (!EnjoyerConfig.galleryOpenFilled || viewport == IntSize.Zero) return@LaunchedEffect
+                val fill = max(viewport.width / picture.width, viewport.height / picture.height)
+                val tall = picture.height / picture.width > viewport.height.toFloat() / viewport.width
+                val focus = if (tall) Offset(viewport.width / 2f, 0f) else Offset(viewport.width / 2f, viewport.height / 2f)
+                state.zoomTo(zoomFactor = fill, centroid = focus, animationSpec = snap())
+            }
             AsyncImage(
                 model = request,
                 contentDescription = null,
@@ -234,9 +251,11 @@ fun ImagePreviewer(
                     val size = Size(s.result.image.width.toFloat(), s.result.image.height.toFloat())
                     val location = ZoomableContentLocation.scaledToFitAndCenterAligned(size)
                     state.setContentLocation(location)
+                    pictureSize = size
                 },
                 modifier = Modifier
                     .fillMaxSize()
+                    .onSizeChanged { size -> viewport = size }
                     .runIf(currentPlatform is Platform.Desktop) {
                         pointerInput(Unit) {
                             awaitPointerEventScope {

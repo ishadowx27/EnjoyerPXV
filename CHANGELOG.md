@@ -4,6 +4,9 @@ Every change can be tuned in **Settings → EnjoyerPXV**.
 
 ## v3.0.7
 
+**Gallery bugfix**
+- **Opens filled:** tapping a picture now opens it already zoomed to fill the screen, the same view a double tap gave, starting at the top, so you can drag up, down and around to see all of it. You can switch this off in Settings → EnjoyerPXV.
+
 **Bug fix: Android's "Install anyway" warning**
 - **The problem:** every EnjoyerPXV APK was signed with the original project's *public demo key*. Its password ("123456") was published in the code, and every copy of that project used the same key. Android checks who signed an app before installing it. A key that anyone can use can't be tied to a trusted developer, so Android showed its unknown-developer warning and asked you to install anyway.
 - **The security risk:** anyone could have used that public key to build a fake "update" that Android would accept over EnjoyerPXV.
