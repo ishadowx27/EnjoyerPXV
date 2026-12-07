@@ -703,7 +703,8 @@ enum class NavigationItem(
     val icon: ImageVector,
     val content: NavKey,
 ) {
-    RECOMMEND(Res.string.recommend, Icons.Default.Home, RecommendRoute),
+    // The first tab, opened at start: called Home.
+    RECOMMEND(Res.string.home_tab, Icons.Default.Home, RecommendRoute),
     RANK(Res.string.rank, Icons.Default.DateRange, RankRoute),
     LIKED(Res.string.liked, Icons.Default.Favorite, LikedRoute),
 

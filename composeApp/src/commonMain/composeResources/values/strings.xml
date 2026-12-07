@@ -380,4 +380,5 @@
     <string name="you_can_still_check_update_on_setting">您仍可以前往设置中检查更新</string>
     <string name="liked">Liked</string>
     <string name="following">Following</string>
+    <string name="home_tab">Home</string>
 </resources>

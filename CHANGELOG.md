@@ -2,6 +2,11 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.1.0-1
+
+Minor cosmetic update.
+- **Home tab:** the first tab on the bottom bar, the one that opens when you start the app, is now called **Home** instead of "Recommended".
+
 ## v3.1.0
 
 **New: Space tab**
