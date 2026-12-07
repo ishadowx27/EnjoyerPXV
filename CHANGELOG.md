@@ -2,6 +2,37 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.1.0
+
+**New: Space tab**
+- **Rows of posts by tag:** the new **Space** tab (last on the bottom bar) shows a row of posts for each tag on the posts you open. Tags you open more often rise to the top.
+- **Star a tag:** keeps it at the top, and it shows more posts (30 instead of 10) on the next refresh.
+- **Remove a tag:** takes it off Space for now. It can come back if you keep opening posts with it.
+- **Block a tag:** never suggests it again. Blocked tags can be unblocked in Settings → EnjoyerPXV.
+- **Refresh:** the button at the top loads a new set of posts. Posts you already liked are left out.
+- **Adjustable:** the number of rows and posts per row can be changed in Settings → EnjoyerPXV.
+- **Following tab:** the old "Space" tab (posts from artists you follow, plus the newest uploads) is now called **Following**.
+
+**Search**
+- **Most searched:** your 9 most-searched tags sit in a table at the top of search. Tap or hold them to select, then search them together with the round "Search by tag(s)" button.
+- **Clear all:** a clearly labelled button erases your whole search history, after asking you first.
+
+**Translate to English**
+- **Translate links:** under a post's title and description, and under every comment and reply. Tap to see the English, tap again to hide it.
+- **On your phone:** the translation runs on your phone (Google ML Kit). The first time a language is used, its pack (about 30 MB) is downloaded; after that it works offline. Nothing you translate is sent to a server.
+
+**Old copy check**
+- If an old copy of EnjoyerPXV (3.0.6 or earlier, which used a different app ID) is still installed, EnjoyerPXV now offers to remove it, so you can't open the old one by mistake.
+
+**EnjoyerPXV, everywhere**
+- **Own login guide:** the login help links now open EnjoyerPXV's own login guide.
+- **Own About screen:** About shows the EnjoyerPXV logo and links.
+- **Own welcome:** the welcome screen is EnjoyerPXV's own.
+- **Saved novels:** saved novels name EnjoyerPXV as their publisher.
+
+**Bug fixes**
+- **Replies show their own text:** replies under a comment showed the parent comment's text instead of their own. They now show what the person actually replied.
+
 ## v3.0.8
 
 - **Refresh in People also liked:** a Refresh tile now sits in the empty spot after the last picture (or on a new row if the last row is full). Tap it to clear the saved list and get a new random set, without closing the box.

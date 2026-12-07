@@ -238,6 +238,9 @@ kotlin {
             implementation(libs.okhttp.dnsoverhttps)
             implementation(libs.coil.gif)
             implementation(libs.androidx.documentfile)
+            // On-device translation (Translate buttons on descriptions and comments).
+            implementation("com.google.mlkit:translate:17.0.3")
+            implementation("com.google.mlkit:language-id:17.0.6")
         }
 
         iosMain.dependencies {

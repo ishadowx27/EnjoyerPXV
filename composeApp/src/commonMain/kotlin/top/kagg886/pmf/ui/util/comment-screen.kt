@@ -80,6 +80,7 @@ import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
 import top.kagg886.pmf.ui.route.main.detail.author.AuthorRoute
+import top.kagg886.pmf.util.TranslateButton
 import top.kagg886.pmf.util.stringResource
 import top.kagg886.pmf.util.toReadableString
 
@@ -298,7 +299,10 @@ private fun CommentPanelContainer(model: CommentViewModel, state: CommentViewSta
                                 )
                                 Box(modifier = Modifier.padding(5.dp)) {
                                     if (comment.stamp == null) {
-                                        CommentText(comment = comment.comment, emojis = medias.emojis)
+                                        Column {
+                                            CommentText(comment = comment.comment, emojis = medias.emojis)
+                                            TranslateButton(text = comment.comment.replace(emojiCodes, "").trim())
+                                        }
                                     } else {
                                         AsyncImage(
                                             model = comment.stamp!!.url,
@@ -327,7 +331,10 @@ private fun CommentPanelContainer(model: CommentViewModel, state: CommentViewSta
                                                 },
                                                 supportingContent = {
                                                     if (item.stamp == null) {
-                                                        CommentText(comment = comment.comment, emojis = medias.emojis)
+                                                        Column {
+                                                            CommentText(comment = item.comment, emojis = medias.emojis)
+                                                            TranslateButton(text = item.comment.replace(emojiCodes, "").trim())
+                                                        }
                                                     } else {
                                                         AsyncImage(
                                                             model = item.stamp!!.url,
@@ -634,3 +641,6 @@ private data class CommentMedia(
     val emojis: Map<String, Int>,
     val stamps: List<Int>,
 )
+
+// Pixiv emoji codes such as (heart) are left out of what gets translated.
+private val emojiCodes = Regex("\\([a-z0-9_]+\\)")

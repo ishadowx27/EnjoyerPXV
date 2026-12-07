@@ -661,6 +661,13 @@ private fun IllustPreview(
                                             color = ListItemDefaults.colors().supportingTextColor,
                                         )
                                     }
+                                    // Translates the title and description together into English.
+                                    TranslateButton(
+                                        text = listOf(illust.title, htmlToPlainText(illust.caption))
+                                            .filter { it.isNotBlank() }
+                                            .joinToString("\n\n"),
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
                                 }
                             },
                         )

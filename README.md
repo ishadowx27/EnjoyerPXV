@@ -36,6 +36,14 @@
     <td><b>Search by several tags at once</b><br/>A work's tags sit in a clean table: select the ones you want and search them together.</td>
   </tr>
   <tr>
+    <td><img src="docs/icons/home.png" width="72" alt=""/></td>
+    <td><b>Space: your tags, your way</b><br/>Rows of posts for the tags on the posts you open. Star the ones you love, remove or block the rest.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/icons/search.png" width="72" alt=""/></td>
+    <td><b>Smarter search and translation</b><br/>Your 9 most-searched tags one tap away, and English translations of descriptions and comments, right on your phone.</td>
+  </tr>
+  <tr>
     <td><img src="docs/icons/search.png" width="72" alt=""/></td>
     <td><b>Make it yours</b><br/>Settings → EnjoyerPXV controls button sizes, colors, placement, the Home mix, message length and more.</td>
   </tr>
