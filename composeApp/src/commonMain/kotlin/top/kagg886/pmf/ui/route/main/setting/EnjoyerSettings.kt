@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -21,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -31,6 +35,7 @@ import com.alorma.compose.settings.ui.SettingsSwitch
 import kotlin.math.roundToInt
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.ui.component.settings.SettingsGroup
+import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
 
 /** Settings > EnjoyerPXV: everything added on top of Pixiv-MultiPlatform, tunable without a new build. */
 @Composable
@@ -107,6 +112,12 @@ fun EnjoyerSettingsGroup() {
         SwitchPref("Press Back twice to exit", "Off: one Back on the first screen exits", EnjoyerConfig.exitConfirm) {
             EnjoyerConfig.exitConfirm = it
         }
+
+        // Space tab
+        SliderPref("Space: number of tag rows", "", 3..30, EnjoyerConfig.spaceSections) { EnjoyerConfig.spaceSections = it }
+        SliderPref("Space: posts per tag", "", 5..30, EnjoyerConfig.spaceItems) { EnjoyerConfig.spaceItems = it }
+        SliderPref("Space: posts per starred tag", "", 10..60, EnjoyerConfig.spaceStarredItems) { EnjoyerConfig.spaceStarredItems = it }
+        BlockedSpaceTags()
 
         // Home feed
         SwitchPref("Mix your tags into Home", "Most-searched terms, recent bookmark tags, bookmark tags", EnjoyerConfig.homeMixTags) {
@@ -237,4 +248,37 @@ private fun Swatch(color: Long, selected: Boolean, modifier: Modifier = Modifier
             .background(if (color == 0L) MaterialTheme.colorScheme.secondaryContainer else Color(color.toInt()))
             .border(if (selected) 3.dp else 1.dp, outline, CircleShape),
     )
+}
+
+/** Lists the tags blocked from Space, each with an Unblock button. */
+@Composable
+private fun BlockedSpaceTags() {
+    var open by remember { mutableStateOf(false) }
+    val blocked = SpaceInterests.data.blocked.sorted()
+    SettingsMenuLink(
+        title = { Text("Space: blocked tags") },
+        subtitle = { Text(if (blocked.isEmpty()) "None" else "${blocked.size} blocked. Tap to manage") },
+        onClick = { open = true },
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Blocked tags") },
+            text = {
+                if (blocked.isEmpty()) {
+                    Text("No blocked tags.")
+                } else {
+                    LazyColumn {
+                        items(blocked) { tag ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(tag, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { SpaceInterests.unblock(tag) }) { Text("Unblock") }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        )
+    }
 }

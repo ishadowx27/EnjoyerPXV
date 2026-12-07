@@ -4,6 +4,7 @@ import com.russhwolf.settings.Settings
 import com.russhwolf.settings.boolean
 import com.russhwolf.settings.int
 import com.russhwolf.settings.long
+import com.russhwolf.settings.string
 
 /** Everything EnjoyerPXV adds on top of Pixiv-MultiPlatform that can be tuned from Settings > EnjoyerPXV. */
 object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
@@ -34,6 +35,12 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     // Messages and navigation
     var messageMillis by int("message_millis", 1000)
     var exitConfirm by boolean("exit_confirm", true)
+
+    // Space tab
+    var spaceData by string("space_data", "")
+    var spaceSections by int("space_sections", 10)
+    var spaceItems by int("space_items", 10)
+    var spaceStarredItems by int("space_starred_items", 30)
 
     // Home feed
     var homeMixTags by boolean("home_mix_tags", true)

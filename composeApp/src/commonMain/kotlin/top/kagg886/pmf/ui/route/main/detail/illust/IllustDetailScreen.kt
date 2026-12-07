@@ -89,6 +89,7 @@ import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
 import top.kagg886.pmf.ui.route.main.download.DownloadScreenModel
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
+import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
 import top.kagg886.pmf.ui.util.*
 import top.kagg886.pmf.util.*
 
@@ -350,6 +351,8 @@ private fun IllustPreview(
     val stack = LocalNavBackStack.current
     val illust = state.illust
     val quickSave = rememberQuickSave()
+    // Opening a post teaches the Space tab which tags you're into.
+    LaunchedEffect(illust.id) { SpaceInterests.record(illust) }
     Box(modifier = Modifier.fillMaxSize()) {
         val scroll = rememberLazyListState()
 

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -181,6 +182,8 @@ import top.kagg886.pmf.ui.route.main.space.NewestIllustViewModel
 import top.kagg886.pmf.ui.route.main.space.SpaceIllustViewModel
 import top.kagg886.pmf.ui.route.main.space.SpaceRoute
 import top.kagg886.pmf.ui.route.main.space.SpaceScreen
+import top.kagg886.pmf.ui.route.main.tagspace.TagSpaceRoute
+import top.kagg886.pmf.ui.route.main.tagspace.TagSpaceScreen
 import top.kagg886.pmf.ui.route.welcome.WelcomeModel
 import top.kagg886.pmf.ui.route.welcome.WelcomeRoute
 import top.kagg886.pmf.ui.route.welcome.WelcomeScreen
@@ -235,6 +238,7 @@ private val config = SavedStateConfiguration {
             subclass(serializer = SpaceRoute.serializer())
             subclass(serializer = RankRoute.serializer())
             subclass(serializer = LikedRoute.serializer())
+            subclass(serializer = TagSpaceRoute.serializer())
             subclass(serializer = ProfileRoute.serializer())
             subclass(serializer = BookmarkRoute.serializer())
             subclass(serializer = FollowRoute.serializer())
@@ -530,6 +534,7 @@ fun setupEnv() {
                 viewModelOf(::IllustRankScreenModel)
                 navigation<RankRoute> { RankScreen() }
                 navigation<LikedRoute> { LikedScreen() }
+                navigation<TagSpaceRoute> { TagSpaceScreen() }
 
                 navigation<ProfileRoute> { key -> ProfileScreen(key) }
 
@@ -701,7 +706,12 @@ enum class NavigationItem(
     RECOMMEND(Res.string.recommend, Icons.Default.Home, RecommendRoute),
     RANK(Res.string.rank, Icons.Default.DateRange, RankRoute),
     LIKED(Res.string.liked, Icons.Default.Favorite, LikedRoute),
-    SPACE(Res.string.space, Icons.Default.Star, SpaceRoute),
+
+    // The feed from artists you follow (and newest uploads); it used to be called Space.
+    SPACE(Res.string.following, Icons.Default.Person, SpaceRoute),
+
+    // Space: rows of posts for the tags on the posts you open.
+    TAG_SPACE(Res.string.space, Icons.Default.Star, TagSpaceRoute),
 }
 
 expect fun ComponentRegistry.Builder.installGifDecoder(): ComponentRegistry.Builder
