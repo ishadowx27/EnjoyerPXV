@@ -235,14 +235,13 @@ private fun WelcomeTextContent() {
     val colors = MaterialTheme.colorScheme
     Text(
         buildAnnotatedString {
-            append(stringResource(Res.string.welcome_text, BuildConfig.APP_NAME))
-            withLink(
-                colors = colors,
-                link = "https://github.com/magic-cucumber/pixko",
-                display = " Pixko ",
+            append(
+                "Welcome to ${BuildConfig.APP_NAME}, a Pixiv app made for people who enjoy art.\n\n" +
+                    "Before logging in, let's go through a few settings. They depend on your region and network. " +
+                    "Tap Skip to finish setup now, or Next to continue.\n\nNeed help logging in? See the ",
             )
-            append(stringResource(Res.string.welcome_text_after_pixko))
-            withLink(colors, "https://t.me/+n_xsrc1Z590xNTY9", "TG交流群")
+            withLink(colors, "https://github.com/ishadowx27/EnjoyerPXV/blob/master/docs/login.md", "login guide")
+            append(".")
         },
     )
 }

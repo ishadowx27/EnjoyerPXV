@@ -1,6 +1,9 @@
 package top.kagg886.pmf
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.Toast
@@ -31,12 +34,33 @@ class MainActivity : ComponentActivity() {
 
     private var lastBackAt = 0L
 
+    /**
+     * Versions before 3.0.7 used another app ID, so they stay installed next to this one with the same name and icon.
+     * If that old copy is still there, offer to uninstall it.
+     */
+    private fun offerRemovingOldCopy() {
+        val installed = runCatching { packageManager.getPackageInfo(OLD_COPY, 0) }.isSuccess
+        if (!installed) return
+        AlertDialog.Builder(this)
+            .setTitle("Old EnjoyerPXV found")
+            .setMessage(
+                "An older copy of EnjoyerPXV (3.0.6 or earlier) is still installed. It has the same name and icon, " +
+                    "so it's easy to open it by mistake. Remove it now?",
+            )
+            .setPositiveButton("Remove") { _, _ ->
+                runCatching { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$OLD_COPY"))) }
+            }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         FilePicker.init(this)
         // Registered first, so it only runs when no screen handles Back itself: it steps back to the previous screen,
         // and on the first screen asks for a second Back before leaving, so a stray gesture never closes the app.
+        offerRemovingOldCopy()
         onBackPressedDispatcher.addCallback(this) {
             val stack = RootBackStack.current
             if (stack != null && stack.size > 1) {
@@ -61,5 +85,9 @@ class MainActivity : ComponentActivity() {
                 App()
             }
         }
+    }
+
+    private companion object {
+        const val OLD_COPY = "top.kagg886.pmf.tony"
     }
 }

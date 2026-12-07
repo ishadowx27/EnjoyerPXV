@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Lets EnjoyerPXV offer to remove its old pre-3.0.7 copy. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <queries>
+        <package android:name="top.kagg886.pmf.tony"/>
+    </queries>
 
     <application
             android:usesCleartextTraffic="false"

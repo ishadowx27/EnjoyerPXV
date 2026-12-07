@@ -128,7 +128,7 @@ private fun WaitLoginContent(a: LoginViewState, model: LoginScreenViewModel) {
                                 val uri = LocalUriHandler.current
                                 TextButton(
                                     onClick = {
-                                        uri.openUri("https://pmf.kagg886.top/docs/main/login.html#3-%E6%88%91%E8%AF%A5%E5%A6%82%E4%BD%95%E5%AF%BC%E5%87%BA%E7%99%BB%E5%BD%95token")
+                                        uri.openUri("https://github.com/ishadowx27/EnjoyerPXV/blob/master/docs/login.md#where-to-find-a-token")
                                     },
                                 ) {
                                     Text(stringResource(Res.string.help))
@@ -217,7 +217,7 @@ private fun WebViewLogin(model: LoginScreenViewModel) {
             actions = {
                 IconButton(
                     onClick = {
-                        openBrowser("https://pmf.kagg886.top/docs/main/login.html#%E4%BD%BF%E7%94%A8%E5%B5%8C%E5%85%A5%E5%BC%8F%E6%B5%8F%E8%A7%88%E5%99%A8%E7%99%BB%E5%BD%95")
+                        openBrowser("https://github.com/ishadowx27/EnjoyerPXV/blob/master/docs/login.md#1-log-in-in-the-app-recommended")
                     },
                 ) {
                     Icon(Help, null)

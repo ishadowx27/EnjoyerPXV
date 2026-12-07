@@ -488,7 +488,7 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
                             title(novel.title)
                             creator(novel.user.name)
                             description(novel.caption)
-                            publisher("github @Pixiv-MultiPlatform")
+                            publisher("EnjoyerPXV")
                             language("zh-CN")
 
                             meta {

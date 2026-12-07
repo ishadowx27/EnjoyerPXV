@@ -63,5 +63,5 @@ Older versions stay available on the [Releases](https://github.com/ishadowx27/En
 
 ## License
 
-EnjoyerPXV is free software under the [GNU GPL v3.0](LICENSE). It is a modified version of Pixiv-MultiPlatform by kagg886.
+EnjoyerPXV is free software under the [GNU GPL v3.0](LICENSE). See [NOTICE](NOTICE) for copyright details.
 EnjoyerPXV is not affiliated with pixiv Inc.

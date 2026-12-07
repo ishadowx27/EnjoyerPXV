@@ -44,7 +44,6 @@ import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.collapsable.v3.CollapsableTopAppBarScaffold
 import top.kagg886.pmf.ui.component.icon.Github
-import top.kagg886.pmf.ui.component.icon.Telegram
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
 import top.kagg886.pmf.util.stringResource
 
@@ -75,7 +74,7 @@ fun AboutScreen() {
                 ) {
                     Spacer(Modifier.height(16.dp))
                     Image(
-                        painter = painterResource(Res.drawable.kotlin),
+                        painter = painterResource(Res.drawable.enjoyerpxv_logo),
                         contentDescription = null,
                         modifier = Modifier.size(96.dp).align(Alignment.CenterHorizontally),
                     )
@@ -87,7 +86,7 @@ fun AboutScreen() {
                     )
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        "${BuildConfig.APP_VERSION_NAME} | ${BuildConfig.APP_VERSION_CODE} (based on Pixiv-MultiPlatform by kagg886)",
+                        "${BuildConfig.APP_VERSION_NAME} | ${BuildConfig.APP_VERSION_CODE}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ListItemDefaults.colors().supportingTextColor,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -109,13 +108,6 @@ fun AboutScreen() {
                         ) {
                             Icon(imageVector = Icons.Default.Home, contentDescription = null)
                         }
-                        IconButton(
-                            onClick = {
-                                uri.openUri("https://t.me/+n_xsrc1Z590xNTY9")
-                            },
-                        ) {
-                            Icon(imageVector = Telegram, contentDescription = null)
-                        }
                     }
                 }
             }
@@ -134,6 +126,22 @@ fun AboutScreen() {
     ) { modifier ->
         val state = rememberLazyListState()
         LazyColumn(modifier.fillMaxWidth().fixComposeListScrollToTopBug(state), state = state) {
+            // Legal notice the GPL license requires, at the top of the open-source licenses list.
+            item(key = "license_notice") {
+                val uri = LocalUriHandler.current
+                OutlinedCard(
+                    Modifier.fillMaxWidth().padding(8.dp).clickable {
+                        uri.openUri("https://github.com/ishadowx27/EnjoyerPXV/blob/master/NOTICE")
+                    },
+                ) {
+                    Text(
+                        "${BuildConfig.APP_NAME} is free software under the GNU GPL v3.0, with no warranty. " +
+                            "It is a modified version of Pixiv-MultiPlatform (GPL v3.0). Tap for details.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
             items(lib.libraries) {
                 val uri = LocalUriHandler.current
                 OutlinedCard(
