@@ -2,6 +2,10 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.1.0-beta3
+
+- **Removed:** the **Add tag** button from beta 2. It didn't work well, so it has been taken out. Everything else stays the same as beta 2.
+
 ## v2.1.0-beta2
 
 **Downloads**

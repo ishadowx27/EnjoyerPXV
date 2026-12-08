@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -25,7 +24,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -968,28 +966,6 @@ private fun TagTable(illust: Illust, onBlock: (Tag) -> Unit) {
             modifier = Modifier.fillMaxWidth().height(EnjoyerConfig.tagSearchButtonHeight.dp),
         ) {
             Text(if (any) "Search by tag(s) (${selected.size})" else "Search by tag(s)")
-        }
-        // Add tag: only when the artist lets others add tags (hidden when they locked them).
-        var tagsOpen by remember(illust.id) { mutableStateOf<Boolean?>(null) }
-        LaunchedEffect(illust.id) { tagsOpen = tagsOpenForEditing(illust.id) }
-        if (tagsOpen != false) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = { stack += TagEditRoute(illust.id) },
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text("Add tag")
-            }
-        } else {
-            Text(
-                "The artist locked this post's tags",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
-            )
         }
         if (any) {
             TextButton(onClick = { showBlockDialog = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
