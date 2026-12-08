@@ -8,12 +8,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -24,23 +23,15 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.sqrt
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pmf.backend.EnjoyerConfig
-import top.kagg886.pmf.util.Safety
 import top.kagg886.pmf.util.safety
 
 private val AnimatedColor = Color(0xFF1E88E5)
 
-private fun Safety.label() = when (this) {
-    Safety.SAFE -> "SAFE"
-    Safety.QUESTIONABLE -> "SEXY"
-    Safety.R18 -> "R-18"
-    Safety.R18G -> "R-18G"
-}
-
 /**
  * The marks on a preview picture (never inside a post or the full-screen view):
- * - a small ribbon across the top-left corner, like a "SOLD" ribbon: green SAFE, yellow SEXY, red R-18
+ * - a small plain ribbon across the top-left corner, like a "SOLD" ribbon: green safe, yellow sexy, red R-18
  *   (or a thin colored frame instead, or nothing, as set in Settings > Look & layout);
- * - a blue ribbon with a play button across the top-right corner on animated posts (ugoira).
+ * - on animated posts (ugoira), a blue triangle with a play button filling the little corner above that ribbon.
  */
 fun Modifier.ratingMarks(illust: Illust, shape: Shape = RoundedCornerShape(8.dp)): Modifier = composed {
     val marker = EnjoyerConfig.ratingMarker
@@ -59,37 +50,48 @@ fun Modifier.ratingMarks(illust: Illust, shape: Shape = RoundedCornerShape(8.dp)
         drawContent()
         clipRect {
             if (marker == EnjoyerConfig.MARKER_RIBBON) {
-                drawRibbon(measurer, band, safety.frame, safety.label(), leftCorner = true)
+                drawRibbon(band, safety.frame)
             }
-            if (animated) {
-                drawRibbon(measurer, band, AnimatedColor, "▶", leftCorner = false)
-            }
+            if (animated) drawPlayCorner(measurer, band)
         }
     }
 }
 
-/** A band across one top corner, with its text centered on it. */
-private fun DrawScope.drawRibbon(measurer: TextMeasurer, band: Float, color: Color, text: String, leftCorner: Boolean) {
+/** A plain colored band across the top-left corner (no words). */
+private fun DrawScope.drawRibbon(band: Float, color: Color) {
     // The band's middle line crosses the two edges at this distance from the corner.
     val reach = band * 2.6f
     val offset = reach / sqrt(2f)
-    val pivot = if (leftCorner) Offset.Zero else Offset(size.width, 0f)
-    translate(pivot.x, pivot.y) {
-        rotate(if (leftCorner) -45f else 45f, pivot = Offset.Zero) {
-            val y = offset
-            // Thin dark edge, then the colored band.
-            drawRect(
-                Color.Black.copy(alpha = 0.35f),
-                Offset(-reach * 2, y - band / 2 - 1f),
-                Size(reach * 4, band + 2f),
-            )
-            drawRect(color, Offset(-reach * 2, y - band / 2), Size(reach * 4, band))
-            val ink = if (color.luminance() > 0.5f) Color.Black else Color.White
-            val layout = measurer.measure(
-                text,
-                TextStyle(color = ink, fontWeight = FontWeight.Bold, fontSize = (band * 0.55f).toSp()),
-            )
-            drawText(layout, topLeft = Offset(-layout.size.width / 2f, y - layout.size.height / 2f))
-        }
+    rotate(-45f, pivot = Offset.Zero) {
+        val y = offset
+        // Thin dark edge, then the colored band.
+        drawRect(
+            Color.Black.copy(alpha = 0.35f),
+            Offset(-reach * 2, y - band / 2 - 1f),
+            Size(reach * 4, band + 2f),
+        )
+        drawRect(color, Offset(-reach * 2, y - band / 2), Size(reach * 4, band))
     }
+}
+
+/** The little top-left triangle between the corner and the ribbon, in blue with ▶, for animated posts. */
+private fun DrawScope.drawPlayCorner(measurer: TextMeasurer, band: Float) {
+    // Where the ribbon's inner edge meets the top and left edges.
+    val leg = band * 2.6f - band / sqrt(2f)
+    val triangle = Path().apply {
+        moveTo(0f, 0f)
+        lineTo(leg, 0f)
+        lineTo(0f, leg)
+        close()
+    }
+    drawPath(triangle, AnimatedColor)
+    val layout = measurer.measure(
+        "▶",
+        TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = (leg * 0.36f).toSp()),
+    )
+    // The triangle's center is a third of the way along each leg.
+    drawText(
+        layout,
+        topLeft = Offset(leg / 3f - layout.size.width / 2f, leg / 3f - layout.size.height / 2f),
+    )
 }

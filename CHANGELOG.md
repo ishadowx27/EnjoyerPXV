@@ -2,6 +2,11 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.3.0-beta3
+
+- **Plain ribbons:** the corner ribbons no longer have words on them; the color alone tells you: green safe, yellow sexy, red R-18.
+- **Play corner:** on animated posts, the ▶ mark moved from the top-right corner into the little top-left triangle above the rating ribbon, in blue, completing that corner.
+
 ## v2.3.0-beta2
 
 **Ribbons instead of frames**

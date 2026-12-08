@@ -65,8 +65,8 @@ fun EnjoyerLookSettings() {
             EnjoyerConfig.ratingMarker,
         ) { EnjoyerConfig.ratingMarker = it }
         SwitchPref(
-            "Play ribbon on animated posts",
-            "A blue ribbon with ▶ across the top-right corner",
+            "Play corner on animated posts",
+            "A small blue corner with ▶ above the rating ribbon",
             EnjoyerConfig.animatedRibbon,
         ) { EnjoyerConfig.animatedRibbon = it }
         SliderPref("Ribbon size", "dp", 8..28, EnjoyerConfig.ribbonSize) {
