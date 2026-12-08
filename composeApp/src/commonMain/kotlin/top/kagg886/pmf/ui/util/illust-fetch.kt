@@ -75,7 +75,7 @@ abstract class IllustFetchViewModel :
 
     val data = merge(flowOf(Unit), signal).flatMapLatestScoped { scope, _ ->
         illustRouter.intercept(
-            source().cachedIn(scope).map { data -> data.filterNot { i -> i.blockSuspend() } },
+            source().cachedIn(scope).map { data -> data.filterNot { i -> i.isR18G || i.blockSuspend() } },
         ).map { data -> data.filterNot { i -> i.block() } }
     }.map { data -> MutableIntSet().let { s -> data.filter { s.add(it.id) } } }.cachedIn(viewModelScope)
 

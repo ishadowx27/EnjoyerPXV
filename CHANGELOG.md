@@ -2,6 +2,40 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.1.0-beta
+
+**Downloads**
+- **Whole gallery:** the Download button now saves every picture in the post, not just one.
+- **Download pop-up:** for posts with several pictures, two big square buttons appear: purple **Download as ZIP** and dark blue **Download gallery** (a folder).
+- **File names:** every file is named `postID_title_imageNumber` (for example `12345678_Sunset_1.png`). The ZIP and the folder are named `postID_title_imageCount`.
+- Single pictures and ugoira (GIF) still save in one tap.
+
+**Translate**
+- **Fixed:** translating no longer fails with "Couldn't translate. Check your connection". It now uses Google Translate online, and falls back to translating on the phone. If both fail, the real reason is shown.
+- **In place:** the translation replaces the original text. The new pill-shaped **Translate** button then reads **Show original** to switch back. Works for the title and description, comments and replies.
+
+**Space**
+- **Random picks:** each refresh shows 15 random tags in random order, taken from the tags of posts you like, open and search, however often you've seen them. Starred tags are always included.
+- **Endless rows:** each row starts with at least 30 posts and loads more as you scroll sideways, so the app stays light.
+- **Block means block:** blocking a tag hides its posts everywhere (Home, Space, rankings, People also liked, search), not even a thumbnail. All blocked tags are listed in Settings → EnjoyerPXV.
+
+**Tags**
+- **Hold a tag to favorite it:** it gets a ★ on every post that uses it and always appears in Space. Hold it again to unfavorite it. A tap still selects it for searching.
+
+**Ranking**
+- **Moved** to the far right of the bottom bar.
+- **Uncensored:** Daily, Weekly, Men and Women now mix the all-ages and R-18 rankings in rank order. New **R-18 Daily, R-18 Weekly, R-18 Men** and **R-18 Women** tabs show only R-18. R-18 needs R-18 turned on in your pixiv account settings. Posts you already liked are left out.
+
+**Safety frames**
+- Every picture now has a slim colored frame instead of the R-18 badge: **green** safe, **orange-yellow** questionable, **red** R-18. R-18G posts are not shown anywhere. Frames can be turned off or made thicker in Settings → EnjoyerPXV.
+
+**Look and layout**
+- **Matte dark gray** is the new default theme, with a soft silver-gray accent. You can still change it in Settings → Appearance.
+- **Left-handed layout:** an option in Settings → EnjoyerPXV puts Share, Like and Download on the left of the title and description.
+
+**Updates**
+- The update check now spots every new release by its name. Version numbers can go down (this is 2.1.0 beta after 3.1.0-1) and it still installs as an update.
+
 ## v3.1.0-1
 
 Minor cosmetic update.

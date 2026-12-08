@@ -32,11 +32,11 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -101,6 +101,7 @@ import org.koin.ext.getFullName
 import org.koin.mp.KoinPlatform
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.pmf.backend.AppConfig
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.PlatformConfig
 import top.kagg886.pmf.backend.PlatformEngine
 import top.kagg886.pmf.backend.cachePath
@@ -109,6 +110,7 @@ import top.kagg886.pmf.backend.database.databaseBuilder
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.pixiv.PixivTokenStorage
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.DownloadChoiceDialog
 import top.kagg886.pmf.ui.component.ShortSnackbarHost
 import top.kagg886.pmf.ui.component.dialog.CheckUpdateDialog
 import top.kagg886.pmf.ui.route.login.v2.LoginRoute
@@ -192,9 +194,11 @@ import top.kagg886.pmf.ui.util.TagsFetchViewModel
 import top.kagg886.pmf.ui.util.UpdateCheckViewModel
 import top.kagg886.pmf.ui.util.dialog
 import top.kagg886.pmf.ui.util.globalViewModel
+import top.kagg886.pmf.ui.util.matteDarkColorScheme
 import top.kagg886.pmf.ui.util.rememberSupportPixivNavigateUriHandler
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
 import top.kagg886.pmf.ui.util.useWideScreenMode
+import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.SerializedTheme
 import top.kagg886.pmf.util.UgoiraFetcher
 import top.kagg886.pmf.util.getString
@@ -262,11 +266,18 @@ private val config = SavedStateConfiguration {
 @Preview
 fun App(start: NavKey = WelcomeRoute) {
     val darkModeValue = remember {
+        // 2.1.0 beta: switch everyone to the matte dark gray look once; it can still be changed in Appearance.
+        if (!EnjoyerConfig.matteThemeApplied) {
+            EnjoyerConfig.matteThemeApplied = true
+            AppConfig.darkMode = AppConfig.DarkMode.Dark
+        }
         mutableStateOf(AppConfig.darkMode)
     }
     val colorSchemeValue = remember {
         mutableStateOf(AppConfig.colorScheme)
     }
+    // Read the block list once and keep it in memory for every screen.
+    LaunchedEffect(Unit) { BlockList.start() }
     CompositionLocalProvider(
         LocalDarkSettings provides darkModeValue,
         LocalColorScheme provides colorSchemeValue,
@@ -278,14 +289,16 @@ fun App(start: NavKey = WelcomeRoute) {
             currentThemeSerialized?.toColorScheme() ?: lightColorScheme()
         }
         val theme = when (darkModeValue.value) {
-            AppConfig.DarkMode.System -> if (isSystemInDarkTheme()) darkColorScheme() else lightTheme
+            AppConfig.DarkMode.System -> if (isSystemInDarkTheme()) matteDarkColorScheme else lightTheme
             AppConfig.DarkMode.Light -> lightTheme
-            AppConfig.DarkMode.Dark -> darkColorScheme()
+            AppConfig.DarkMode.Dark -> matteDarkColorScheme
         }
         PixivMultiPlatformTheme(colorScheme = theme) {
             Surface(
                 color = MaterialTheme.colorScheme.background,
             ) {
+                // The ZIP / folder pop-up for downloading a whole gallery, available on every screen.
+                DownloadChoiceDialog()
                 val stack = rememberNavBackStack(config, start)
                 DisposableEffect(stack) {
                     RootBackStack.current = stack
@@ -705,7 +718,6 @@ enum class NavigationItem(
 ) {
     // The first tab, opened at start: called Home.
     RECOMMEND(Res.string.home_tab, Icons.Default.Home, RecommendRoute),
-    RANK(Res.string.rank, Icons.Default.DateRange, RankRoute),
     LIKED(Res.string.liked, Icons.Default.Favorite, LikedRoute),
 
     // The feed from artists you follow (and newest uploads); it used to be called Space.
@@ -713,6 +725,9 @@ enum class NavigationItem(
 
     // Space: rows of posts for the tags on the posts you open.
     TAG_SPACE(Res.string.space, Icons.Default.Star, TagSpaceRoute),
+
+    // Ranking sits at the far right.
+    RANK(Res.string.rank, Icons.Default.DateRange, RankRoute),
 }
 
 expect fun ComponentRegistry.Builder.installGifDecoder(): ComponentRegistry.Builder

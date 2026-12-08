@@ -15,6 +15,7 @@ import top.kagg886.pmf.backend.database.dao.SearchHistory
 import top.kagg886.pmf.ui.route.main.search.SearchResultIllustModel
 import top.kagg886.pmf.ui.route.main.search.SearchResultNovelModel
 import top.kagg886.pmf.ui.route.main.search.SearchResultUserModel
+import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
 import top.kagg886.pmf.ui.util.AuthorFetchViewModel
 import top.kagg886.pmf.ui.util.IllustFetchViewModel
 import top.kagg886.pmf.ui.util.NovelFetchViewModel
@@ -47,6 +48,8 @@ class SearchResultViewModel(
     }
 
     private fun saveHistoryIfConfigOn(tag: List<String>, sort: SearchSort, target: SearchTarget) {
+        // Searched words feed the Space tab.
+        runCatching { SpaceInterests.recordSearch(tag) }
         if (!AppConfig.recordSearchHistory) {
             return
         }

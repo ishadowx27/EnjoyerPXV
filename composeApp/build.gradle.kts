@@ -23,7 +23,10 @@ check(appVersionName.startsWith("v")) { "APP_VERSION not supported, current is $
 val pkgVersion: String = appVersionName.substring(1)
 // Accepts names like "2.0beta": each part's leading digits count, missing parts are 0.
 val pkgParts: List<Int> = pkgVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
-val pkgCode: Int = pkgParts[0] * 100 + pkgParts[1] * 10 + pkgParts[2]
+// Android only installs an update whose hidden build number is higher than the installed one. Release builds
+// get a number that always goes up (APP_VERSION_CODE, from the build counter), whatever the version name says.
+val pkgCode: Int = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
+    ?: (pkgParts[0] * 100 + pkgParts[1] * 10 + pkgParts[2])
 
 // Desktop installers only accept plain x.y.z versions.
 val pkgNumericVersion: String = "${pkgParts[0]}.${pkgParts[1]}.${pkgParts[2]}"

@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pmf.backend.EnjoyerConfig
+import top.kagg886.pmf.util.BlockList
 
 /**
  * What the Space tab is built from: the tags on the posts you open, plus your starred, removed and blocked tags.
@@ -35,15 +36,23 @@ object SpaceInterests {
         EnjoyerConfig.spaceData = json.encodeToString(Data.serializer(), new)
     }
 
-    /** Called when you open a post: each of its tags (except rating labels and blocked ones) gains a point. */
-    fun record(illust: Illust) {
-        val tags = illust.tags.filterNot { it.name in RATING_TAGS || it.name in data.blocked }
+    /** Called when you open a post (1 point per tag) or like it (3 points). */
+    fun record(illust: Illust, points: Int = 1) = recordTags(
+        illust.tags.map { it.name to it.translatedName },
+        points,
+    )
+
+    /** Called when you search: the words searched join the Space pool. */
+    fun recordSearch(words: List<String>) = recordTags(words.map { it to null }, 2)
+
+    private fun recordTags(names: List<Pair<String, String?>>, points: Int) {
+        val tags = names.filterNot { (name, _) -> name.isBlank() || name in RATING_TAGS || BlockList.isTagBlocked(name) }
         if (tags.isEmpty()) return
         val scores = data.scores.toMutableMap()
         val translations = data.translations.toMutableMap()
-        for (tag in tags) {
-            scores[tag.name] = (scores[tag.name] ?: 0) + 1
-            tag.translatedName?.takeIf { it.isNotBlank() }?.let { translations[tag.name] = it }
+        for ((name, translated) in tags) {
+            scores[name] = (scores[name] ?: 0) + points
+            translated?.takeIf { it.isNotBlank() }?.let { translations[name] = it }
         }
         // Keep the list from growing forever: only the 300 strongest tags (starred ones always stay).
         val kept = scores.entries
@@ -53,15 +62,17 @@ object SpaceInterests {
         save(data.copy(scores = kept, translations = translations.filterKeys { it in kept }))
     }
 
-    /** Tags to show, best first: every starred tag, then the most-seen ones, up to [limit] sections. */
-    fun sections(limit: Int): List<String> {
-        val starred = data.starred.filterNot { it in data.blocked }
-            .sortedByDescending { data.scores[it] ?: 0 }
-        val others = data.scores.entries
-            .filter { it.key !in data.starred && it.key !in data.blocked }
-            .sortedByDescending { it.value }
-            .map { it.key }
-        return (starred + others).take(limit.coerceAtLeast(starred.size))
+    /**
+     * A fresh random pick of [count] tags from everything you've liked, opened and searched, in random order,
+     * no matter how often you've seen each one. Starred tags are always in the pick.
+     */
+    fun pick(count: Int): List<String> {
+        val starred = data.starred.filterNot { BlockList.isTagBlocked(it) }
+        val others = data.scores.keys
+            .filter { it !in data.starred && !BlockList.isTagBlocked(it) }
+            .shuffled()
+            .take((count - starred.size).coerceAtLeast(0))
+        return (starred + others).shuffled()
     }
 
     fun translation(tag: String) = data.translations[tag]
@@ -75,12 +86,23 @@ object SpaceInterests {
     /** Takes the tag off Space; it can come back if you keep opening posts with it. */
     fun remove(tag: String) = save(data.copy(scores = data.scores - tag, starred = data.starred - tag))
 
-    /** Never suggests the tag again (until unblocked in Settings > EnjoyerPXV). */
-    fun block(tag: String) = save(
-        data.copy(scores = data.scores - tag, starred = data.starred - tag, blocked = data.blocked + tag),
-    )
+    /** Blocks the tag everywhere in the app (it joins your block list) and takes it off Space. */
+    suspend fun block(tag: String) {
+        BlockList.blockTag(tag)
+        save(data.copy(scores = data.scores - tag, starred = data.starred - tag, blocked = data.blocked - tag))
+    }
 
-    fun unblock(tag: String) = save(data.copy(blocked = data.blocked - tag))
+    suspend fun unblock(tag: String) {
+        BlockList.unblockTag(tag)
+        save(data.copy(blocked = data.blocked - tag))
+    }
+
+    /** Tags blocked from Space before 2.1.0 move into the app-wide block list. */
+    suspend fun migrateBlocked() {
+        if (data.blocked.isEmpty()) return
+        data.blocked.forEach { BlockList.blockTag(it) }
+        save(data.copy(blocked = emptySet()))
+    }
 
     private const val MAX_TAGS = 300
     private val RATING_TAGS = setOf("R-18", "R-18G", "R18", "R18G")

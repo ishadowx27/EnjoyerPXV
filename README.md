@@ -41,7 +41,7 @@
   </tr>
   <tr>
     <td><img src="docs/icons/search.png" width="72" alt=""/></td>
-    <td><b>Smarter search and translation</b><br/>Your 9 most-searched tags one tap away, and English translations of descriptions and comments, right on your phone.</td>
+    <td><b>Smarter search and translation</b><br/>Your 9 most-searched tags one tap away, and one-tap English translations of titles, descriptions and comments, shown in place.</td>
   </tr>
   <tr>
     <td><img src="docs/icons/search.png" width="72" alt=""/></td>

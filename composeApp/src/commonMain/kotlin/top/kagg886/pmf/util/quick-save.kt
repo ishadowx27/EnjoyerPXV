@@ -2,7 +2,10 @@ package top.kagg886.pmf.util
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
@@ -13,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.tarsin.gif.encodeGif
 import okio.FileSystem
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
@@ -33,16 +37,27 @@ import top.kagg886.pmf.ui.route.main.setting.getDownloadRootPath
 /**
  * One-tap saving of the original upload of a work, straight into a folder that is picked once and then remembered.
  * Pages keep their original format (jpg/png); ugoira are saved as GIF.
+ *
+ * Files are named postID_title_imageNumber. A whole gallery is saved either as one ZIP or as a folder, both named
+ * postID_title_imageCount.
  */
 object QuickSave : KoinComponent {
     private val net by inject<HttpClient>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     sealed interface Result {
-        data class Saved(val saved: Int, val skipped: Int) : Result
+        data class Saved(val saved: Int, val skipped: Int, val into: String? = null) : Result
         data object NoFolder : Result
         data class Failed(val error: Throwable) : Result
     }
+
+    /** How a whole multi-page gallery is saved. */
+    enum class GalleryMode { ZIP, FOLDER }
+
+    /** A gallery waiting for you to pick ZIP or folder in the download pop-up. */
+    class Ask(val illust: Illust, val snack: SnackbarHostState)
+
+    var ask by mutableStateOf<Ask?>(null)
 
     /** Lets the user pick a new save folder and remembers it. Returns false if they cancelled. */
     suspend fun chooseFolder(): Boolean {
@@ -64,12 +79,16 @@ object QuickSave : KoinComponent {
         return safFileSystem(AppConfig.quickSaveUri)
     }
 
-    /** Saves [page] of [illust] (or every page when [page] is null). Ugoira are always saved whole, as a GIF. */
-    suspend fun save(illust: Illust, page: Int? = null): Result {
+    /** Saves [page] of [illust], or the whole gallery as [mode] when [page] is null. Ugoira are saved as a GIF. */
+    suspend fun save(illust: Illust, page: Int? = null, mode: GalleryMode = GalleryMode.FOLDER): Result {
         val fs = folder() ?: return Result.NoFolder
         return withContext(Dispatchers.IO) {
             runCatching {
-                if (illust.isUgoira) saveUgoira(fs, illust) else savePages(fs, illust, page)
+                when {
+                    illust.isUgoira -> saveUgoira(fs, illust)
+                    page != null -> savePages(fs, "".toPath(), illust, originals(illust), listOf(page))
+                    else -> saveGallery(fs, illust, mode)
+                }
             }.getOrElse {
                 logger.e(it) { "quick save of ${illust.id} failed" }
                 Result.Failed(it)
@@ -77,18 +96,50 @@ object QuickSave : KoinComponent {
         }
     }
 
-    private suspend fun savePages(fs: FileSystem, illust: Illust, page: Int?): Result {
-        val urls = illust.contentImages[IllustImagesType.ORIGIN]
-            ?: PixivConfig.newAccountFromConfig().getIllustDetail(illust.id.toLong()).contentImages[IllustImagesType.ORIGIN]
-            ?: error("no original image available")
-        val indices = if (page == null) urls.indices else listOf(page.coerceIn(urls.indices))
+    /** Every page's original URL; the full post is fetched when the list we have is missing pages. */
+    private suspend fun originals(illust: Illust): List<String> {
+        val known = illust.contentImages[IllustImagesType.ORIGIN].orEmpty()
+        if (known.isNotEmpty() && known.size >= illust.pageCount) return known
+        return PixivConfig.newAccountFromConfig().getIllustDetail(illust.id.toLong())
+            .contentImages[IllustImagesType.ORIGIN]
+            ?.takeIf { it.isNotEmpty() }
+            ?: known.ifEmpty { error("no original image available") }
+    }
+
+    private fun ext(url: String) = url.substringBefore('?').substringAfterLast('.', "jpg").lowercase()
+
+    /** postID_title_n.ext, with n counting from 1. */
+    private fun pageName(illust: Illust, index: Int, url: String) = "${fileBase(illust)}_${index + 1}.${ext(url)}"
+
+    private suspend fun saveGallery(fs: FileSystem, illust: Illust, mode: GalleryMode): Result {
+        val urls = originals(illust)
+        val name = "${fileBase(illust)}_${urls.size}"
+        if (urls.size == 1) return savePages(fs, "".toPath(), illust, urls, listOf(0))
+        return when (mode) {
+            GalleryMode.FOLDER -> {
+                val dir = name.toPath()
+                fs.createDirectories(dir)
+                savePages(fs, dir, illust, urls, urls.indices.toList()).let { it as? Result.Saved }
+                    ?.copy(into = name) ?: Result.Failed(IllegalStateException("folder"))
+            }
+
+            GalleryMode.ZIP -> {
+                val zip = "$name.zip".toPath()
+                if (fs.exists(zip)) return Result.Saved(0, 1, "$name.zip")
+                ZipWriter(fs.sink(zip).buffer()).use { writer ->
+                    urls.forEachIndexed { i, url -> writer.add(pageName(illust, i, url), net.get(url).bodyAsBytes()) }
+                }
+                Result.Saved(urls.size, 0, "$name.zip")
+            }
+        }
+    }
+
+    private suspend fun savePages(fs: FileSystem, dir: Path, illust: Illust, urls: List<String>, indices: List<Int>): Result {
         var saved = 0
         var skipped = 0
-        for (i in indices) {
+        for (i in indices.map { it.coerceIn(urls.indices) }) {
             val url = urls[i]
-            val ext = url.substringBefore('?').substringAfterLast('.', "jpg").lowercase()
-            val suffix = if (urls.size > 1) "_p$i" else ""
-            val name = "${fileBase(illust)}$suffix.$ext".toPath()
+            val name = dir / pageName(illust, i, url)
             if (fs.exists(name)) {
                 skipped++
                 continue
@@ -101,7 +152,7 @@ object QuickSave : KoinComponent {
     }
 
     private suspend fun saveUgoira(fs: FileSystem, illust: Illust): Result {
-        val name = "${fileBase(illust)}.gif".toPath()
+        val name = "${fileBase(illust)}_1.gif".toPath()
         if (fs.exists(name)) return Result.Saved(0, 1)
         val meta = PixivConfig.newAccountFromConfig().getUgoiraMetadata(illust)
         val zipBytes = net.get(meta.url.content).bodyAsBytes()
@@ -123,18 +174,39 @@ object QuickSave : KoinComponent {
         return Result.Saved(1, 0)
     }
 
+    /** postID_title, with characters that are unsafe in file names removed. */
     private fun fileBase(illust: Illust): String {
-        // Strip characters that are unsafe in file names, and leading dots so files are never hidden.
         val title = illust.title.replace(Regex("""[\\/:*?"<>|\n\r\t\u0000]"""), "_").trim().trimStart('.').take(60)
-        return if (title.isEmpty()) "${illust.id}" else "${title}_${illust.id}"
+        return if (title.isEmpty()) "${illust.id}" else "${illust.id}_$title"
+    }
+
+    /**
+     * What tapping Download does: one page, a single-page post or an ugoira saves right away; a gallery opens the
+     * pop-up to pick ZIP or folder.
+     */
+    fun request(illust: Illust, page: Int?, snack: SnackbarHostState) {
+        if (page == null && !illust.isUgoira && illust.pageCount > 1) {
+            ask = Ask(illust, snack)
+        } else {
+            launch(illust, page, snack)
+        }
     }
 
     /** Starts a save that keeps running even if the screen it came from is closed, and reports the result in [snack]. */
-    fun launch(illust: Illust, page: Int?, snack: SnackbarHostState) {
+    fun launch(illust: Illust, page: Int?, snack: SnackbarHostState, mode: GalleryMode = GalleryMode.FOLDER) {
         scope.launch {
-            launch { snack.showSnackbar(if (illust.isUgoira) "Saving GIF…" else "Saving original…") }
-            val message = when (val result = save(illust, page)) {
+            launch {
+                snack.showSnackbar(
+                    when {
+                        illust.isUgoira -> "Saving GIF…"
+                        page == null && illust.pageCount > 1 -> "Saving ${illust.pageCount} pictures…"
+                        else -> "Saving original…"
+                    },
+                )
+            }
+            val message = when (val result = save(illust, page, mode)) {
                 is Result.Saved -> when {
+                    result.into != null && result.saved > 0 -> "Saved ${result.saved} pictures to ${result.into}"
                     result.saved == 0 && result.skipped > 0 -> "Already saved"
                     result.skipped > 0 -> "Saved ${result.saved} (${result.skipped} already saved)"
                     result.saved == 1 -> "Saved"
@@ -151,8 +223,8 @@ object QuickSave : KoinComponent {
     }
 }
 
-/** Returns a function that one-tap saves a work (or one of its pages) and shows the result as a snackbar. */
+/** Returns a function that saves a work (or one of its pages; galleries ask ZIP or folder) with a snackbar. */
 @Composable
 fun rememberQuickSave(snack: SnackbarHostState = LocalSnackBarHost.current): (Illust, Int?) -> Unit = remember(snack) {
-    { illust, page -> QuickSave.launch(illust, page, snack) }
+    { illust, page -> QuickSave.request(illust, page, snack) }
 }

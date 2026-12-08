@@ -13,7 +13,6 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.orbitmvi.orbit.compose.collectSideEffect
-import top.kagg886.pixko.module.illust.RankCategory
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.LocalSnackBarHost
 import top.kagg886.pmf.NavigationItem
@@ -28,13 +27,20 @@ import top.kagg886.pmf.util.stringResource
 data object RankRoute : NavKey
 
 private val tabTitleResources = mapOf(
-    "day" to Res.string.rank_day,
-    "week" to Res.string.rank_week,
-    "month" to Res.string.rank_month,
-    "day_male" to Res.string.rank_day_male,
-    "day_female" to Res.string.rank_day_female,
-    "week_original" to Res.string.rank_week_original,
-    "week_rookie" to Res.string.rank_week_rookie,
+    RankTab.DAY to Res.string.rank_day,
+    RankTab.WEEK to Res.string.rank_week,
+    RankTab.MONTH to Res.string.rank_month,
+    RankTab.MALE to Res.string.rank_day_male,
+    RankTab.FEMALE to Res.string.rank_day_female,
+    RankTab.ORIGINAL to Res.string.rank_week_original,
+    RankTab.ROOKIE to Res.string.rank_week_rookie,
+)
+
+private val r18Titles = mapOf(
+    RankTab.R18_DAY to "R-18 Daily",
+    RankTab.R18_WEEK to "R-18 Weekly",
+    RankTab.R18_MALE to "R-18 Men",
+    RankTab.R18_FEMALE to "R-18 Women",
 )
 
 @Composable
@@ -44,22 +50,13 @@ fun RankScreen() = NavigationItem.RANK.composeWithAppBar {
     val snackbarHostState = LocalSnackBarHost.current
     TabContainer(
         modifier = Modifier.fillMaxSize(),
-        tab = RankCategory.entries,
-        tabTitle = {
-            Text(
-                text =
-                stringResource(
-                    it.content.let { c ->
-                        tabTitleResources[c].apply {
-                            println("$c --> $this")
-                        }!!
-                    },
-                ),
-            )
+        tab = RankTab.entries,
+        tabTitle = { tab ->
+            Text(text = r18Titles[tab] ?: stringResource(tabTitleResources.getValue(tab)))
         },
-        current = RankCategory.entries[index],
+        current = RankTab.entries[index.coerceIn(0, RankTab.entries.lastIndex)],
         scrollable = true,
-        onCurrentChange = { index = RankCategory.entries.indexOf(it) },
+        onCurrentChange = { index = RankTab.entries.indexOf(it) },
     ) { type ->
         val model = koinViewModel<IllustRankScreenModel>(key = "$type") {
             parametersOf(type)

@@ -12,7 +12,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 
 // Google ML Kit, on the phone: the language is detected, its pack (about 30 MB) is downloaded once, then
 // translating works offline.
-actual suspend fun translateToEnglish(text: String): String? {
+actual suspend fun translateOnDevice(text: String): String? {
     if (text.isBlank()) return text
     val language = LanguageIdentification.getClient().identifyLanguage(text).await()
     if (language == "und" || language == "en") return text

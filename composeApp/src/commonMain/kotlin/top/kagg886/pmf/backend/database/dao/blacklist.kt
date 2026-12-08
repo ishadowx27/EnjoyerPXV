@@ -12,6 +12,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import top.kagg886.pixko.User
 import top.kagg886.pmf.backend.database.converters.UserConverter
@@ -37,6 +38,12 @@ interface BlackListDao {
 
     @Query("SELECT * FROM BlackListItem WHERE type = :type")
     fun query(type: BlackListType): PagingSource<Int, BlackListItem>
+
+    @Query("SELECT * FROM BlackListItem")
+    fun allFlow(): Flow<List<BlackListItem>>
+
+    @Query("DELETE FROM BlackListItem WHERE type = :type AND payload = :payload")
+    suspend fun deleteRule(type: BlackListType, payload: String)
 }
 
 @Entity(

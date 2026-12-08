@@ -80,7 +80,8 @@ import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
 import top.kagg886.pmf.ui.route.main.detail.author.AuthorRoute
-import top.kagg886.pmf.util.TranslateButton
+import top.kagg886.pmf.util.TranslateToggle
+import top.kagg886.pmf.util.rememberTranslation
 import top.kagg886.pmf.util.stringResource
 import top.kagg886.pmf.util.toReadableString
 
@@ -299,9 +300,15 @@ private fun CommentPanelContainer(model: CommentViewModel, state: CommentViewSta
                                 )
                                 Box(modifier = Modifier.padding(5.dp)) {
                                     if (comment.stamp == null) {
+                                        // Translate swaps the comment for its English translation; Show original swaps it back.
+                                        val translation = rememberTranslation(comment.comment.replace(emojiCodes, "").trim())
                                         Column {
-                                            CommentText(comment = comment.comment, emojis = medias.emojis)
-                                            TranslateButton(text = comment.comment.replace(emojiCodes, "").trim())
+                                            if (translation.isTranslated) {
+                                                Text(translation.text, style = MaterialTheme.typography.bodyMedium)
+                                            } else {
+                                                CommentText(comment = comment.comment, emojis = medias.emojis)
+                                            }
+                                            TranslateToggle(translation, Modifier.padding(top = 4.dp))
                                         }
                                     } else {
                                         AsyncImage(
@@ -331,9 +338,15 @@ private fun CommentPanelContainer(model: CommentViewModel, state: CommentViewSta
                                                 },
                                                 supportingContent = {
                                                     if (item.stamp == null) {
+                                                        // Translate swaps the comment for its English translation; Show original swaps it back.
+                                                        val translation = rememberTranslation(item.comment.replace(emojiCodes, "").trim())
                                                         Column {
-                                                            CommentText(comment = item.comment, emojis = medias.emojis)
-                                                            TranslateButton(text = item.comment.replace(emojiCodes, "").trim())
+                                                            if (translation.isTranslated) {
+                                                                Text(translation.text, style = MaterialTheme.typography.bodyMedium)
+                                                            } else {
+                                                                CommentText(comment = item.comment, emojis = medias.emojis)
+                                                            }
+                                                            TranslateToggle(translation, Modifier.padding(top = 4.dp))
                                                         }
                                                     } else {
                                                         AsyncImage(

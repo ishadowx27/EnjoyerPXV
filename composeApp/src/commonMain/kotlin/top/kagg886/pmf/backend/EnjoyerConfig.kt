@@ -16,6 +16,14 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var cardSaveButtonColor by long("card_save_button_color", 0L) // 0 = theme color
     var longPressSave by boolean("long_press_save", true)
 
+    // 2.1.0 beta
+    var matteThemeApplied by boolean("matte_theme_applied_v21", false)
+    var leftHanded by boolean("left_handed", false)
+    var favoriteTags by string("favorite_tags_v21", "")
+    var safetyFrames by boolean("safety_frames", true)
+    var safetyFrameWidth by int("safety_frame_width", 5)
+    var spaceTagCount by int("space_tag_count", 15)
+
     // Detail screen
     var statsBoxWidth by int("stats_box_width", 88)
     var statsIconSize by int("stats_icon_size", 28)

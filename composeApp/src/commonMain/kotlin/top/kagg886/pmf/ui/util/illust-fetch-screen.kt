@@ -48,8 +48,6 @@ import top.kagg886.pmf.ui.component.collapsable.v3.LocalConnectedStateKey
 import top.kagg886.pmf.ui.component.collapsable.v3.nestedScrollWorkaround
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
 import top.kagg886.pmf.ui.component.icon.Download
-import top.kagg886.pmf.ui.component.icon.R18
-import top.kagg886.pmf.ui.component.icon.R18G
 import top.kagg886.pmf.ui.component.icon.Robot
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
@@ -126,6 +124,8 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CardDefaults.shape)
+                                    // Green: safe, orange-yellow: questionable, red: R-18.
+                                    .safetyFrame(item, CardDefaults.shape)
                                     .combinedClickable(
                                         onClick = {
                                             val startIndex = (i - 10).coerceAtLeast(0)
@@ -151,22 +151,6 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                             }
 
                             Row(modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)) {
-                                if (item.isR18) {
-                                    if (item.isR18G) {
-                                        Icon(
-                                            modifier = Modifier.padding(end = 4.dp),
-                                            imageVector = R18G,
-                                            contentDescription = null,
-                                            tint = Color.Red,
-                                        )
-                                    }
-                                    Icon(
-                                        modifier = Modifier.padding(end = 4.dp),
-                                        imageVector = R18,
-                                        contentDescription = null,
-                                        tint = Color.Red,
-                                    )
-                                }
                                 if (item.isAI) {
                                     Icon(
                                         modifier = Modifier.padding(end = 4.dp),

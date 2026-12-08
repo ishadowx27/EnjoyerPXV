@@ -44,21 +44,6 @@ data class Release(
     val body: String,
 )
 
-private fun String.toVersionCode(): Int? {
-    val parts = removePrefix("v").split(".")
-    if (parts.size != 3) {
-        return null
-    }
-
-    val (major, minor, patch) = parts.map { it.toIntOrNull() }
-
-    return if (major == null || minor == null || patch == null) {
-        null
-    } else {
-        major * 100 + minor * 10 + patch
-    }
-}
-
 class UpdateCheckViewModel(
     config: Settings = SystemConfig.getConfig(),
 ) : ContainerHost<UpdateCheckState, UpdateCheckSideEffect>, ViewModel() {
@@ -106,15 +91,8 @@ class UpdateCheckViewModel(
 
         val results = listOf(fetchEnjoyerRelease())
 
-        val latest = results
-            .mapNotNull { result ->
-                result.getOrNull()?.let { release ->
-                    release.tagName.toVersionCode()?.let { versionCode ->
-                        versionCode to release
-                    }
-                }
-            }
-            .maxByOrNull { it.first }
+        // releases/latest is always the newest EnjoyerPXV release, so any other tag than ours means an update.
+        val latest = results.firstNotNullOfOrNull { it.getOrNull() }
 
         if (latest == null) {
             results.forEach { result ->
@@ -134,9 +112,9 @@ class UpdateCheckViewModel(
             return@intent
         }
 
-        val (versionCode, data) = latest
+        val data = latest
 
-        if (versionCode > BuildConfig.APP_VERSION_CODE) {
+        if (data.tagName.removePrefix("v") != BuildConfig.APP_VERSION_NAME) {
             reduce {
                 UpdateCheckState.HaveUpdate(data)
             }

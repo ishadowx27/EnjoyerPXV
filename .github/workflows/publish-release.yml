@@ -65,6 +65,8 @@ jobs:
         if: steps.version.outputs.new == 'true'
         run: |
           chmod +x ./gradlew
+          # Hidden build number: always above every earlier release (the last one was 310), so updates install.
+          export APP_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
           ./gradlew assembleRelease
         env:
           APP_VERSION_NAME: ${{ steps.version.outputs.tag }}

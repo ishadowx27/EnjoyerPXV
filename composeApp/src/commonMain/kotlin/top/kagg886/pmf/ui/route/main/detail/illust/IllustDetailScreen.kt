@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -37,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
@@ -91,7 +94,12 @@ import top.kagg886.pmf.ui.route.main.download.DownloadScreenModel
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
 import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
 import top.kagg886.pmf.ui.util.*
+import top.kagg886.pmf.ui.util.safetyFrame
 import top.kagg886.pmf.util.*
+import top.kagg886.pmf.util.BlockList
+import top.kagg886.pmf.util.TranslateToggle
+import top.kagg886.pmf.util.rememberTranslation
+import top.kagg886.pmf.util.withoutBlocked
 
 @Serializable
 data class IllustDetailRoute(
@@ -394,7 +402,8 @@ private fun IllustPreview(
                 var ratio by remember { mutableStateOf(illust.width.toFloat() / illust.height) }
                 SubcomposeAsyncImage(
                     model = uri,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
+                    // The colored frame shows how explicit the post is.
+                    modifier = Modifier.fillMaxWidth().aspectRatio(ratio).safetyFrame(illust, RectangleShape),
                     onState = { state: State ->
                         if (state is State.Success) {
                             val image = state.result.image
@@ -601,13 +610,15 @@ private fun IllustPreview(
                     val line = MaterialTheme.colorScheme.outlineVariant
                     val statsWidth = EnjoyerConfig.statsBoxWidth.dp
                     val iconSize = EnjoyerConfig.statsIconSize.dp
-                    Row(
-                        modifier = Modifier.fillMaxWidth().drawBehind {
-                            // Standing line between the title/description and the stats box.
-                            val x = size.width - statsWidth.toPx()
-                            drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
-                        },
-                    ) {
+                    val leftHanded = EnjoyerConfig.leftHanded
+                    // Translate swaps the title and description for English in place; Show original swaps back.
+                    val captionText = remember(illust.caption) { htmlToPlainText(illust.caption) }
+                    val translation = rememberTranslation(
+                        if (captionText.isBlank()) illust.title else "${illust.title}\n\n$captionText",
+                    )
+                    val translatedTitle = translation.text.substringBefore("\n\n").trim()
+                    val translatedCaption = translation.text.substringAfter("\n\n", "").trim()
+                    val info: @Composable RowScope.() -> Unit = {
                         SupportListItem(
                             modifier = Modifier.weight(1f),
                             overlineContent = {
@@ -631,15 +642,19 @@ private fun IllustPreview(
                             },
                             headlineContent = {
                                 Text(
-                                    text = buildAnnotatedString {
-                                        withClickable(theme, illust.title) {
-                                            model.intent {
-                                                clipboard.setText(illust.title)
-                                                postSideEffect(
-                                                    IllustDetailSideEffect.Toast(
-                                                        getString(Res.string.copy_title_success),
-                                                    ),
-                                                )
+                                    text = if (translation.isTranslated) {
+                                        AnnotatedString(translatedTitle)
+                                    } else {
+                                        buildAnnotatedString {
+                                            withClickable(theme, illust.title) {
+                                                model.intent {
+                                                    clipboard.setText(illust.title)
+                                                    postSideEffect(
+                                                        IllustDetailSideEffect.Toast(
+                                                            getString(Res.string.copy_title_success),
+                                                        ),
+                                                    )
+                                                }
                                             }
                                         }
                                     },
@@ -655,24 +670,29 @@ private fun IllustPreview(
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     SelectionContainer {
-                                        HTMLRichText(
-                                            html = illust.caption.ifEmpty { stringResource(Res.string.no_description) },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = ListItemDefaults.colors().supportingTextColor,
-                                        )
+                                        if (translation.isTranslated && translatedCaption.isNotEmpty()) {
+                                            Text(
+                                                translatedCaption,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = ListItemDefaults.colors().supportingTextColor,
+                                            )
+                                        } else {
+                                            HTMLRichText(
+                                                html = illust.caption.ifEmpty { stringResource(Res.string.no_description) },
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = ListItemDefaults.colors().supportingTextColor,
+                                            )
+                                        }
                                     }
                                     // Translates the title and description together into English.
-                                    TranslateButton(
-                                        text = listOf(illust.title, htmlToPlainText(illust.caption))
-                                            .filter { it.isNotBlank() }
-                                            .joinToString("\n\n"),
-                                        modifier = Modifier.padding(top = 4.dp),
-                                    )
+                                    TranslateToggle(translation, Modifier.padding(top = 8.dp))
                                 }
                             },
                         )
-                        // Share, like and download stacked in a box of their own, with a line between each.
-                        // Tapping anywhere in a cell triggers it.
+                    }
+                    // Share, like and download stacked in a box of their own, with a line between each.
+                    // Tapping anywhere in a cell triggers it.
+                    val stats: @Composable () -> Unit = {
                         Column(modifier = Modifier.width(statsWidth)) {
                             StatCell(color = Color(EnjoyerConfig.shareColor.toInt()), onClick = {
                                 shareText("${illust.title} / ${illust.user.name}\n${AppConfig.customShareDomain}/artworks/${illust.id}")
@@ -728,7 +748,7 @@ private fun IllustPreview(
 
                             val quickSave = rememberQuickSave()
                             StatCell(color = Color(EnjoyerConfig.downloadColor.toInt()), onClick = { quickSave(illust, null) }) {
-                                // One tap saves every page's original (GIF for ugoira) to the remembered folder.
+                                // Saves the whole post: galleries ask ZIP or folder; single pictures and ugoira (GIF) save at once.
                                 IconButton(
                                     onClick = { quickSave(illust, null) },
                                     modifier = Modifier.size(iconSize),
@@ -737,6 +757,22 @@ private fun IllustPreview(
                                 }
                                 Text(stringResource(Res.string.download), style = MaterialTheme.typography.labelMedium)
                             }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().drawBehind {
+                            // Standing line between the title/description and the stats box.
+                            val x = if (leftHanded) statsWidth.toPx() else size.width - statsWidth.toPx()
+                            drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                        },
+                    ) {
+                        // Left-handed layout puts the buttons on the left, within reach of the left thumb.
+                        if (leftHanded) {
+                            stats()
+                            info()
+                        } else {
+                            info()
+                            stats()
                         }
                     }
                 }
@@ -829,8 +865,9 @@ private fun StatCell(
 }
 
 /**
- * Tags in a table with visible lines. Tap or hold a tag to select it (it turns light blue); the round button below
- * then searches for every selected tag together.
+ * Tags in a table with visible lines. Tap a tag to select it (it turns light blue); the round button below then
+ * searches for every selected tag together. Hold a tag to favorite it: it gets a star on every post that has it, and
+ * it is always in Space. Hold it again to unfavorite it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -886,14 +923,23 @@ private fun TagTable(illust: Illust, onBlock: (Tag) -> Unit) {
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .background(if (isSelected) selectedColor else Color.Transparent)
-                                .combinedClickable(enabled = tag != null, onClick = toggle, onLongClick = toggle)
+                                .combinedClickable(
+                                    enabled = tag != null,
+                                    onClick = toggle,
+                                    onLongClick = { if (tag != null) SpaceInterests.toggleStar(tag.name) },
+                                )
                                 .padding(6.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             if (tag != null) {
                                 val textColor = if (isSelected) Color.Black else Color.Unspecified
                                 Column {
-                                    Text(tag.name, style = MaterialTheme.typography.labelMedium, color = textColor)
+                                    val favorite = SpaceInterests.isStarred(tag.name)
+                                    Text(
+                                        if (favorite) "★ ${tag.name}" else tag.name,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (favorite && !isSelected) Color(0xFFFFC107) else textColor,
+                                    )
                                     tag.translatedName?.let {
                                         Text(it, style = MaterialTheme.typography.labelSmall, color = textColor)
                                     }
@@ -958,7 +1004,7 @@ private fun PeopleAlsoLiked(illust: Illust) {
                 page = if (all.size >= 120) null else client.getRelatedIllustNext(page)
             }
             // Works you already liked are left out; they live in the Liked tab.
-            all.distinctBy { it.id }.filter { it.id != illust.id && !it.isBookMarked }.shuffled().take(50)
+            all.distinctBy { it.id }.filter { it.id != illust.id && !it.isBookMarked }.withoutBlocked().shuffled().take(50)
         }.onSuccess { works = it }.onFailure { failed = true }
     }
 
@@ -980,7 +1026,9 @@ private fun PeopleAlsoLiked(illust: Illust) {
             },
         )
         if (!expanded) return@OutlinedCard
-        val list = works
+        // Blocked tags are dropped even from a list loaded before you blocked them.
+        val blockedTags = BlockList.tags
+        val list = works?.filterNot { w -> BlockList.hides(w) || w.tags.any { it.name in blockedTags } }
         when {
             failed -> TextButton(
                 onClick = {
@@ -1015,6 +1063,7 @@ private fun PeopleAlsoLiked(illust: Illust) {
                                     .weight(1f)
                                     .aspectRatio(1f)
                                     .clip(RoundedCornerShape(6.dp))
+                                    .safetyFrame(work, RoundedCornerShape(6.dp))
                                     .clickable { stack += IllustDetailRoute(rowIndex * 3 + col, ids) },
                             )
                         }

@@ -1,12 +1,17 @@
 package top.kagg886.pmf.util
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,17 +21,71 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import top.kagg886.pmf.backend.PlatformEngine
 
 /**
- * Translates [text] into English on the phone itself (nothing is sent to a server). Returns the text unchanged when
- * it is already English, or null when translation isn't possible here.
+ * Translates on the phone with Google ML Kit (the language pack downloads once). Returns the text unchanged when it
+ * is already English, or null when this phone can't translate on its own.
  */
-expect suspend fun translateToEnglish(text: String): String?
+expect suspend fun translateOnDevice(text: String): String?
 
-/** Translations made while the app runs, so tapping Translate again is instant. */
+/** A plain connection (no Pixiv bypass settings, which only work for Pixiv's servers). */
+private val translateHttp by lazy {
+    HttpClient(PlatformEngine) {
+        install(HttpTimeout) {
+            requestTimeoutMillis = 15_000
+            connectTimeoutMillis = 10_000
+            socketTimeoutMillis = 15_000
+        }
+    }
+}
+
+/** Google Translate's public web endpoint: the language is detected automatically. */
+private suspend fun translateOnline(text: String): String {
+    val response = translateHttp.get("https://translate.googleapis.com/translate_a/single") {
+        parameter("client", "gtx")
+        parameter("sl", "auto")
+        parameter("tl", "en")
+        parameter("dt", "t")
+        parameter("q", text)
+    }
+    check(response.status.isSuccess()) { "Google Translate answered ${response.status.value}" }
+    // [[["translated","original",...],...],...]
+    val parts = Json.parseToJsonElement(response.bodyAsText()).jsonArray[0] as JsonArray
+    return parts.joinToString("") { (it as JsonArray)[0].jsonPrimitive.content }
+}
+
+/**
+ * Translates [text] into English: online first (fast, no download), then on the phone if that fails.
+ * Throws with a readable reason when both fail.
+ */
+suspend fun translateToEnglish(text: String): String {
+    if (text.isBlank()) return text
+    val online = runCatching { translateOnline(text) }
+    online.getOrNull()?.takeIf { it.isNotBlank() }?.let { return it }
+    val device = runCatching { translateOnDevice(text) }
+    device.getOrNull()?.let { return it }
+    val reason = online.exceptionOrNull()?.message ?: device.exceptionOrNull()?.message ?: "unknown error"
+    throw IllegalStateException(reason)
+}
+
+/** Translations made while the app runs, so switching back and forth is instant. */
 private val translationCache = HashMap<String, String>()
 
 /** Turns a Pixiv description (HTML) into plain text for translating. */
@@ -37,54 +96,137 @@ fun htmlToPlainText(html: String): String = html
     .replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ")
     .trim()
 
-/** A small "Translate" link; tapping it shows the English translation underneath, tapping again hides it. */
-@Composable
-fun TranslateButton(text: String, modifier: Modifier = Modifier) {
-    if (text.isBlank()) return
-    val scope = rememberCoroutineScope()
-    var shown by remember(text) { mutableStateOf(false) }
-    var loading by remember(text) { mutableStateOf(false) }
-    var result by remember(text) { mutableStateOf(translationCache[text]) }
-    var failed by remember(text) { mutableStateOf(false) }
+/** Holds a text and its English translation; [text] is whichever is showing. */
+class TranslationState(val original: String) {
+    var translated by mutableStateOf<String?>(null)
+    var showing by mutableStateOf(false)
+    var loading by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
 
-    Column(modifier) {
-        Text(
-            text = if (shown) "Hide translation" else "Translate",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable {
-                shown = !shown
-                if (shown && result == null && !loading) {
-                    loading = true
-                    failed = false
-                    scope.launch {
-                        val translated = runCatching { translateToEnglish(text) }.getOrNull()
-                        if (translated == null) {
-                            failed = true
-                        } else {
-                            translationCache[text] = translated
-                            result = translated
-                        }
-                        loading = false
-                    }
-                }
-            }.padding(vertical = 4.dp),
-        )
-        if (!shown) return@Column
-        val box = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(8.dp)
+    val isTranslated get() = showing && translated != null
+    val text get() = if (isTranslated) translated!! else original
+
+    suspend fun toggle() {
+        error = null
         when {
-            loading -> Column(box) {
-                Text("Translating… (the first time can take a moment)", style = MaterialTheme.typography.labelSmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+            showing -> showing = false
+
+            translated != null -> showing = true
+
+            else -> {
+                loading = true
+                runCatching { translationCache[original] ?: translateToEnglish(original) }
+                    .onSuccess {
+                        translationCache[original] = it
+                        translated = it
+                        showing = true
+                    }
+                    .onFailure { error = it.message }
+                loading = false
             }
-
-            failed -> Text("Couldn't translate. Check your connection and try again.", style = MaterialTheme.typography.labelSmall, modifier = box)
-
-            else -> Text(result.orEmpty(), style = MaterialTheme.typography.bodyMedium, modifier = box)
         }
     }
+}
+
+@Composable
+fun rememberTranslation(original: String) = remember(original) { TranslationState(original) }
+
+/** The pill button: "Translate", then "Show original" once the text is translated; errors show underneath. */
+@Composable
+fun TranslateToggle(state: TranslationState, modifier: Modifier = Modifier) {
+    if (state.original.isBlank()) return
+    val scope = rememberCoroutineScope()
+    Column(modifier) {
+        FilledTonalButton(
+            onClick = { scope.launch { state.toggle() } },
+            enabled = !state.loading,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+            modifier = Modifier.height(32.dp),
+        ) {
+            if (state.loading) {
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(TranslateIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                when {
+                    state.loading -> "Translating…"
+                    state.showing -> "Show original"
+                    else -> "Translate"
+                },
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        state.error?.let {
+            Text(
+                "Couldn't translate: $it",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Shows [original] or, after tapping Translate, its English translation in the same place. */
+@Composable
+fun TranslatableText(
+    original: String,
+    modifier: Modifier = Modifier,
+    content: @Composable (text: String) -> Unit,
+) {
+    val state = rememberTranslation(original)
+    Column(modifier.animateContentSize()) {
+        content(state.text)
+        Spacer(Modifier.height(6.dp))
+        TranslateToggle(state)
+    }
+}
+
+/** The usual "文A" translate symbol. */
+val TranslateIcon: ImageVector by lazy {
+    ImageVector.Builder("Translate", 24.dp, 24.dp, 24f, 24f).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(12.87f, 15.07f)
+            lineToRelative(-2.54f, -2.51f)
+            lineToRelative(0.03f, -0.03f)
+            curveToRelative(1.74f, -1.94f, 2.98f, -4.17f, 3.71f, -6.53f)
+            horizontalLineTo(17f)
+            verticalLineTo(4f)
+            horizontalLineToRelative(-7f)
+            verticalLineTo(2f)
+            horizontalLineTo(8f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(1f)
+            verticalLineToRelative(1.99f)
+            horizontalLineToRelative(11.17f)
+            curveTo(11.5f, 7.92f, 10.44f, 9.75f, 9f, 11.35f)
+            curveTo(8.07f, 10.32f, 7.3f, 9.19f, 6.69f, 8f)
+            horizontalLineToRelative(-2f)
+            curveToRelative(0.73f, 1.63f, 1.73f, 3.17f, 2.98f, 4.56f)
+            lineToRelative(-5.09f, 5.02f)
+            lineTo(4f, 19f)
+            lineToRelative(5f, -5f)
+            lineToRelative(3.11f, 3.11f)
+            lineToRelative(0.76f, -2.04f)
+            close()
+            moveTo(18.5f, 10f)
+            horizontalLineToRelative(-2f)
+            lineTo(12f, 22f)
+            horizontalLineToRelative(2f)
+            lineToRelative(1.12f, -3f)
+            horizontalLineToRelative(4.75f)
+            lineTo(21f, 22f)
+            horizontalLineToRelative(2f)
+            lineToRelative(-4.5f, -12f)
+            close()
+            moveTo(15.88f, 17f)
+            lineToRelative(1.62f, -4.33f)
+            lineTo(19.12f, 17f)
+            horizontalLineToRelative(-3.24f)
+            close()
+        }
+    }.build()
 }

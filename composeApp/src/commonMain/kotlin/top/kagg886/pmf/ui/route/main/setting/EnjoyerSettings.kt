@@ -35,7 +35,7 @@ import com.alorma.compose.settings.ui.SettingsSwitch
 import kotlin.math.roundToInt
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.ui.component.settings.SettingsGroup
-import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
+import top.kagg886.pmf.util.BlockList
 
 /** Settings > EnjoyerPXV: everything added on top of Pixiv-MultiPlatform, tunable without a new build. */
 @Composable
@@ -114,10 +114,23 @@ fun EnjoyerSettingsGroup() {
         }
 
         // Space tab
-        SliderPref("Space: number of tag rows", "", 3..30, EnjoyerConfig.spaceSections) { EnjoyerConfig.spaceSections = it }
-        SliderPref("Space: posts per tag", "", 5..30, EnjoyerConfig.spaceItems) { EnjoyerConfig.spaceItems = it }
-        SliderPref("Space: posts per starred tag", "", 10..60, EnjoyerConfig.spaceStarredItems) { EnjoyerConfig.spaceStarredItems = it }
-        BlockedSpaceTags()
+        SliderPref("Space: tags per refresh", "", 5..30, EnjoyerConfig.spaceTagCount) { EnjoyerConfig.spaceTagCount = it }
+        BlockedTags()
+
+        // Layout and safety frames
+        SwitchPref(
+            "Left-handed layout",
+            "Share, like and download on the left of the title and description",
+            EnjoyerConfig.leftHanded,
+        ) { EnjoyerConfig.leftHanded = it }
+        SwitchPref(
+            "Safety frames",
+            "Green: safe, orange-yellow: questionable, red: R-18",
+            EnjoyerConfig.safetyFrames,
+        ) { EnjoyerConfig.safetyFrames = it }
+        SliderPref("Safety frame thickness", "px", 2..12, EnjoyerConfig.safetyFrameWidth) {
+            EnjoyerConfig.safetyFrameWidth = it
+        }
 
         // Home feed
         SwitchPref("Mix your tags into Home", "Most-searched terms, recent bookmark tags, bookmark tags", EnjoyerConfig.homeMixTags) {
@@ -250,14 +263,14 @@ private fun Swatch(color: Long, selected: Boolean, modifier: Modifier = Modifier
     )
 }
 
-/** Lists the tags blocked from Space, each with an Unblock button. */
+/** Lists every blocked tag (from Space or the filter), each with an Unblock button. */
 @Composable
-private fun BlockedSpaceTags() {
+private fun BlockedTags() {
     var open by remember { mutableStateOf(false) }
-    val blocked = SpaceInterests.data.blocked.sorted()
+    val blocked = BlockList.tags.sorted()
     SettingsMenuLink(
-        title = { Text("Space: blocked tags") },
-        subtitle = { Text(if (blocked.isEmpty()) "None" else "${blocked.size} blocked. Tap to manage") },
+        title = { Text("Blocked tags") },
+        subtitle = { Text(if (blocked.isEmpty()) "None" else "${blocked.size} blocked, hidden everywhere. Tap to manage") },
         onClick = { open = true },
     )
     if (open) {
@@ -272,7 +285,7 @@ private fun BlockedSpaceTags() {
                         items(blocked) { tag ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(tag, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { SpaceInterests.unblock(tag) }) { Text("Unblock") }
+                                TextButton(onClick = { BlockList.unblockLater(tag) }) { Text("Unblock") }
                             }
                         }
                     }
