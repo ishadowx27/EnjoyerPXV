@@ -251,9 +251,8 @@ private fun SpaceSection(row: SpaceRow) {
 }
 
 /** One page (30 works) of the tag's search results. */
-private suspend fun loadPage(tag: String, sort: SearchSort, page: Int): List<Illust> =
-    PixivConfig.newAccountFromConfig().searchIllust(tag) {
-        searchTarget = SearchTarget.EXACT_MATCH_FOR_TAGS
-        this.sort = sort
-        this.page = page
-    }
+private suspend fun loadPage(tag: String, sort: SearchSort, page: Int): List<Illust> = PixivConfig.newAccountFromConfig().searchIllust(tag) {
+    searchTarget = SearchTarget.EXACT_MATCH_FOR_TAGS
+    this.sort = sort
+    this.page = page
+}
