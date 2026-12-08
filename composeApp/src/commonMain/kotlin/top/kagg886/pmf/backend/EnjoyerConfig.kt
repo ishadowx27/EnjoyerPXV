@@ -22,6 +22,15 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var favoriteTags by string("favorite_tags_v21", "")
     var safetyFrames by boolean("safety_frames", true)
     var safetyFrameWidth by int("safety_frame_width_v23", 10)
+
+    // How previews show how explicit a post is: ribbon across the top-left corner (default), frame, or nothing.
+    var ratingMarker by int("rating_marker", MARKER_RIBBON)
+    var animatedRibbon by boolean("animated_ribbon", true)
+    var ribbonSize by int("ribbon_size", 14)
+
+    const val MARKER_NONE = 0
+    const val MARKER_RIBBON = 1
+    const val MARKER_FRAME = 2
     var spaceTagCount by int("space_tag_count", 15)
 
     // 2.3.0 beta

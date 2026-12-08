@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -95,7 +94,7 @@ import top.kagg886.pmf.ui.route.main.download.DownloadScreenModel
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
 import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
 import top.kagg886.pmf.ui.util.*
-import top.kagg886.pmf.ui.util.safetyFrame
+import top.kagg886.pmf.ui.util.ratingMarks
 import top.kagg886.pmf.util.*
 import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.TranslateToggle
@@ -404,8 +403,7 @@ private fun IllustPreview(
                 var ratio by remember { mutableStateOf(illust.width.toFloat() / illust.height) }
                 SubcomposeAsyncImage(
                     model = uri,
-                    // The colored frame shows how explicit the post is.
-                    modifier = Modifier.fillMaxWidth().aspectRatio(ratio).safetyFrame(illust, RectangleShape),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
                     onState = { state: State ->
                         if (state is State.Success) {
                             val image = state.result.image
@@ -1065,7 +1063,7 @@ private fun PeopleAlsoLiked(illust: Illust) {
                                     .weight(1f)
                                     .aspectRatio(1f)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .safetyFrame(work, RoundedCornerShape(6.dp))
+                                    .ratingMarks(work, RoundedCornerShape(6.dp))
                                     .clickable { stack += IllustDetailRoute(rowIndex * 3 + col, ids) },
                             )
                         }

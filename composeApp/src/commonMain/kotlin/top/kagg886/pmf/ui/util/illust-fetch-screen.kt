@@ -124,8 +124,8 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CardDefaults.shape)
-                                    // Green: safe, orange-yellow: questionable, red: R-18.
-                                    .safetyFrame(item, CardDefaults.shape)
+                                    // Corner ribbon: green SAFE, yellow SEXY, red R-18; blue play ribbon on animated posts.
+                                    .ratingMarks(item, CardDefaults.shape)
                                     .combinedClickable(
                                         onClick = {
                                             val startIndex = (i - 10).coerceAtLeast(0)

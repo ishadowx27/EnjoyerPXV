@@ -2,6 +2,14 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.3.0-beta2
+
+**Ribbons instead of frames**
+- **Rating ribbon:** preview pictures get a small ribbon across the top-left corner, like a "SOLD" ribbon: green **SAFE**, yellow **SEXY** (pixiv's "sensitive"), red **R-18**.
+- **Play ribbon:** animated posts (ugoira) also get a blue ribbon with **▶** across the top-right corner.
+- **Previews only:** ribbons show on preview pictures (Home, search, rankings, Space, People also liked), never on the pictures inside a post or in the full-screen view.
+- **Options** in Settings → Look & layout: corner ribbon, colored frame or nothing; the play ribbon on or off; ribbon size; frame thickness.
+
 ## v2.3.0-beta
 
 **Getting around**

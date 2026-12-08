@@ -54,12 +54,25 @@ fun EnjoyerLookSettings() {
             "Share, like and download on the left of the title and description",
             EnjoyerConfig.leftHanded,
         ) { EnjoyerConfig.leftHanded = it }
+        // Marks on preview pictures only (never inside a post or the full-screen view).
+        ChoicePref(
+            "Rating mark on previews",
+            listOf(
+                "Corner ribbon" to EnjoyerConfig.MARKER_RIBBON,
+                "Colored frame" to EnjoyerConfig.MARKER_FRAME,
+                "None" to EnjoyerConfig.MARKER_NONE,
+            ),
+            EnjoyerConfig.ratingMarker,
+        ) { EnjoyerConfig.ratingMarker = it }
         SwitchPref(
-            "Safety frames",
-            "Green: safe, orange-yellow: questionable, red: R-18",
-            EnjoyerConfig.safetyFrames,
-        ) { EnjoyerConfig.safetyFrames = it }
-        SliderPref("Safety frame thickness", "px", 2..20, EnjoyerConfig.safetyFrameWidth) {
+            "Play ribbon on animated posts",
+            "A blue ribbon with ▶ across the top-right corner",
+            EnjoyerConfig.animatedRibbon,
+        ) { EnjoyerConfig.animatedRibbon = it }
+        SliderPref("Ribbon size", "dp", 8..28, EnjoyerConfig.ribbonSize) {
+            EnjoyerConfig.ribbonSize = it
+        }
+        SliderPref("Frame thickness", "px", 2..20, EnjoyerConfig.safetyFrameWidth) {
             EnjoyerConfig.safetyFrameWidth = it
         }
         SliderPref("Views / likes / download box width", "dp", 64..140, EnjoyerConfig.statsBoxWidth) {

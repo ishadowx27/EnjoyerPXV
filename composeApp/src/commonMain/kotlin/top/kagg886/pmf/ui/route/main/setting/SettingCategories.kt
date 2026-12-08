@@ -58,7 +58,7 @@ enum class SettingCategory(
     val icon: ImageVector,
     val content: (@Composable () -> Unit)?,
 ) {
-    LOOK("Look & layout", "Theme, language, colors, sizes, safety frames, left-handed layout", DarkMode, {
+    LOOK("Look & layout", "Theme, language, colors, sizes, rating ribbons, left-handed layout", DarkMode, {
         AppearanceSettings()
         EnjoyerLookSettings()
     }),

@@ -59,7 +59,7 @@ import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.composeWithAppBar
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
-import top.kagg886.pmf.ui.util.safetyFrame
+import top.kagg886.pmf.ui.util.ratingMarks
 import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.withoutBlocked
 
@@ -245,7 +245,7 @@ private fun SpaceSection(row: SpaceRow) {
                             modifier = Modifier
                                 .size(120.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .safetyFrame(work)
+                                .ratingMarks(work)
                                 .clickable { stack += IllustDetailRoute(index, ids) },
                         )
                     }
