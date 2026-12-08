@@ -75,7 +75,10 @@ fun CollapsableTopAppBarScaffold(
         TopAppBar(
             title = {},
             navigationIcon = navigationIcon,
-            actions = actions,
+            actions = {
+                HomeButton()
+                actions()
+            },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
 
@@ -88,7 +91,10 @@ fun CollapsableTopAppBarScaffold(
             TopAppBar(
                 title = title,
                 navigationIcon = navigationIcon,
-                actions = actions,
+                actions = {
+                    HomeButton()
+                    actions()
+                },
             )
         }
     }

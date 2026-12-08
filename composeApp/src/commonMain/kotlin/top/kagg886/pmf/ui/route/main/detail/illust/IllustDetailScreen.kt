@@ -83,6 +83,7 @@ import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.useTempFile
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
 import top.kagg886.pmf.ui.component.icon.Copy
 import top.kagg886.pmf.ui.component.icon.Download
@@ -178,6 +179,7 @@ private fun IllustTopAppBar(
             }
         },
         actions = {
+            HomeButton()
             var enabled by remember { mutableStateOf(false) }
             IconButton(
                 onClick = { enabled = true },

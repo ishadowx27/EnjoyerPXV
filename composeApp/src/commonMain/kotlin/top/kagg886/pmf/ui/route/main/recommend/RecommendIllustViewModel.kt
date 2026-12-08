@@ -20,12 +20,14 @@ import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.ui.util.IllustFetchViewModel
 import top.kagg886.pmf.ui.util.flowOf
 import top.kagg886.pmf.ui.util.page
+import top.kagg886.pmf.util.BlockList
+import top.kagg886.pmf.util.LikedTags
 import top.kagg886.pmf.util.logger
 
 /**
  * Home feed: Pixiv's own personal recommendations (the same engine as pixiv.net/illustrations, built from your
- * bookmarks, likes, views and follows) mixed with works for the tags you search most, the tags of pictures you
- * bookmarked recently and your own bookmark tags. Safe and R-18 works are mixed alike, as far as your Pixiv account's
+ * bookmarks, likes, views and follows) mixed with works for the tags you've liked most over time, the tags you
+ * search most, the tags of pictures you liked recently and your own bookmark tags. Safe and R-18 works are mixed alike, as far as your Pixiv account's
  * viewing settings and the app's filters allow.
  */
 class RecommendIllustViewModel : IllustFetchViewModel() {
@@ -142,10 +144,27 @@ class RecommendIllustViewModel : IllustFetchViewModel() {
                     .take(4)
             }.getOrDefault(emptyList())
         }
-        // Take turns between the three lists so each source gets a fair share.
-        val lists = listOf(searchedTerms.await(), recentlyLikedTags.await(), bookmarkTags.await())
-        val longest = lists.maxOf { it.size }
-        (0 until longest).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }.distinct()
+        val longTerm = async {
+            runCatching { LikedTags.pickFavorites(12, LikedTags.counts()) }.getOrDefault(emptyList())
+        }
+        // Your long-run favorites (the tags you've liked most overall) get the biggest share, as set in
+        // Settings > Home & Space; recent likes, searches and bookmark tags take turns with them.
+        val favorites = longTerm.await()
+        val others = listOf(searchedTerms.await(), recentlyLikedTags.await(), bookmarkTags.await())
+        val othersFlat = (0 until others.maxOf { it.size }).flatMap { i -> others.mapNotNull { it.getOrNull(i) } }
+        val favorShare = EnjoyerConfig.favorMostLiked.coerceIn(0, 100) / 100.0
+        val result = mutableListOf<String>()
+        var f = 0
+        var o = 0
+        while (f < favorites.size || o < othersFlat.size) {
+            val wantFavorite = favorShare > 0 && result.count { it in favorites } < favorShare * (result.size + 1)
+            if ((wantFavorite && f < favorites.size) || o >= othersFlat.size) {
+                result += favorites[f++]
+            } else {
+                result += othersFlat[o++]
+            }
+        }
+        result.distinct().filterNot { BlockList.isTagBlocked(it) }
     }
 
     private companion object {

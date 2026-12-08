@@ -29,6 +29,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.LocalSnackBarHost
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.util.IllustFetchScreen
 import top.kagg886.pmf.ui.util.IllustFetchSideEffect
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
@@ -72,6 +73,7 @@ fun IllustSimilarScreen(route: IllustSimilarRoute) {
                         )
                     }
                 },
+                actions = { HomeButton() },
             )
         },
     ) {

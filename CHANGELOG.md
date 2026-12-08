@@ -2,6 +2,31 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.3.0-beta
+
+**Getting around**
+- **Home button:** a little house at the top of every screen below Home, including posts, search, artists and the full-screen gallery. One tap takes you straight back to Home, however deep you are.
+
+**Updates inside the app**
+- **Update button** at the top of Home: checks for a new version right away.
+- **Install from the app:** the update pop-up now has an **Install update** button. It downloads the new version with a progress bar and opens Android's installer: tap **Install**, then **Open**. No need to visit GitHub.
+- The first time, Android asks you to allow EnjoyerPXV to install apps (one switch); after that it's just Install and Open.
+
+**Settings, organized**
+- Settings is now a short list of categories: Look & layout, Browsing & gallery, Home & Space, Downloads, Blocking & filters, History & lists, Novels, Account & connection, Permissions, Updates, About & licenses, and Advanced. Each opens its own screen.
+- **New Permissions screen:** shows whether the app may install updates and which save folder it may use, with a button to change each.
+
+**Your taste, not just your latest likes**
+- **Most-liked tags:** Home and Space now lean towards the tags you've liked most across your whole Liked history (public and private), not only your latest likes. Recent likes, searches and opened posts are still mixed in.
+- A new slider in Settings → Home & Space sets how strongly they lean (60% by default).
+
+**Your pixiv mute list**
+- Tags and users you muted on pixiv are added to the app's block list automatically, once a day. Nothing you blocked in the app is removed.
+- Turn it off or import right away in Settings → Blocking & filters.
+
+**Safety frames**
+- Frames are twice as thick (10 px). The thickness slider now goes up to 20.
+
 ## v2.2.0-beta
 
 **Translate text in pictures**

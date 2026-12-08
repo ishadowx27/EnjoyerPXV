@@ -17,6 +17,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.util.NovelFetchScreen
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
 import top.kagg886.pmf.util.stringResource
@@ -43,6 +44,7 @@ fun NovelSimilarScreen(route: NovelSimilarRoute) {
                         )
                     }
                 },
+                actions = { HomeButton() },
             )
         },
     ) {

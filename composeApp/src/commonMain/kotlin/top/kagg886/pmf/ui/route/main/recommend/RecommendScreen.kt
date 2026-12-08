@@ -1,6 +1,8 @@
 package top.kagg886.pmf.ui.route.main.recommend
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.mp.KoinPlatform.getKoin
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.LocalSnackBarHost
@@ -18,17 +21,26 @@ import top.kagg886.pmf.NavigationItem
 import top.kagg886.pmf.composeWithAppBar
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.TabContainer
+import top.kagg886.pmf.ui.component.icon.UpdateIcon
 import top.kagg886.pmf.ui.util.IllustFetchScreen
 import top.kagg886.pmf.ui.util.IllustFetchSideEffect
 import top.kagg886.pmf.ui.util.NovelFetchScreen
 import top.kagg886.pmf.ui.util.NovelFetchSideEffect
+import top.kagg886.pmf.ui.util.UpdateCheckViewModel
 import top.kagg886.pmf.util.stringResource
 
 @Serializable
 data object RecommendRoute : NavKey
 
 @Composable
-fun RecommendScreen() = NavigationItem.RECOMMEND.composeWithAppBar {
+fun RecommendScreen() = NavigationItem.RECOMMEND.composeWithAppBar(
+    actions = {
+        // Check for a new version; if there is one, it can be installed right from the pop-up.
+        IconButton(onClick = { getKoin().get<UpdateCheckViewModel>().checkUpdate(force = true) }) {
+            Icon(UpdateIcon, contentDescription = "Check for updates")
+        }
+    },
+) {
     val snackbarHostState = LocalSnackBarHost.current
     val stack = LocalNavBackStack.current
     var index by rememberSerializable { mutableIntStateOf(0) }

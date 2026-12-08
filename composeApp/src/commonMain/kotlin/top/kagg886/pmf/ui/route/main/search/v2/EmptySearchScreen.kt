@@ -42,6 +42,7 @@ import top.kagg886.pixko.module.search.SearchTarget
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.LocalSnackBarHost
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.SelectableTagGrid
 import top.kagg886.pmf.ui.route.main.search.v2.components.HistoryItem
@@ -96,6 +97,7 @@ fun EmptySearchScreen() {
                     }
                 },
                 actions = {
+                    HomeButton()
                     // A clearly labelled "Clear all", with a confirmation so it can't happen by accident.
                     TextButton(onClick = { confirmClear = true }) {
                         Icon(Icons.Default.Delete, null)

@@ -21,8 +21,15 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var leftHanded by boolean("left_handed", false)
     var favoriteTags by string("favorite_tags_v21", "")
     var safetyFrames by boolean("safety_frames", true)
-    var safetyFrameWidth by int("safety_frame_width", 5)
+    var safetyFrameWidth by int("safety_frame_width_v23", 10)
     var spaceTagCount by int("space_tag_count", 15)
+
+    // 2.3.0 beta
+    var likedTagProfile by string("liked_tag_profile", "")
+    var likedTagProfileTime by long("liked_tag_profile_time", 0L)
+    var favorMostLiked by int("favor_most_liked", 60)
+    var importPixivMutes by boolean("import_pixiv_mutes", true)
+    var pixivMutesTime by long("pixiv_mutes_time", 0L)
 
     // Detail screen
     var statsBoxWidth by int("stats_box_width", 88)

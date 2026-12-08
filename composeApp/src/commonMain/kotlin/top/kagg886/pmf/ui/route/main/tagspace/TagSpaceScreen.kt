@@ -140,11 +140,10 @@ fun TagSpaceScreen() {
             }
         },
     ) {
-        val data = SpaceInterests.data
         val blocked = BlockList.tags
         val sections = remember(refreshes) {
             SpaceFeedCache.pick ?: SpaceInterests.pick(EnjoyerConfig.spaceTagCount).also { SpaceFeedCache.pick = it }
-        }.filter { it in data.scores || SpaceInterests.isStarred(it) }.filterNot { it in blocked }
+        }.filter { SpaceInterests.isInPool(it) && it !in blocked }
         if (sections.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(

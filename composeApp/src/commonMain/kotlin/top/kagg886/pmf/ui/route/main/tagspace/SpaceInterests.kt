@@ -3,11 +3,13 @@ package top.kagg886.pmf.ui.route.main.tagspace
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.util.BlockList
+import top.kagg886.pmf.util.LikedTags
 
 /**
  * What the Space tab is built from: the tags on the posts you open, plus your starred, removed and blocked tags.
@@ -62,18 +64,33 @@ object SpaceInterests {
         save(data.copy(scores = kept, translations = translations.filterKeys { it in kept }))
     }
 
+    /** Tags taken off Space with the close button; they stay off until the app restarts or you open them again. */
+    var removedNow by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     /**
-     * A fresh random pick of [count] tags from everything you've liked, opened and searched, in random order,
-     * no matter how often you've seen each one. Starred tags are always in the pick.
+     * A fresh pick of [count] tags in random order. Starred tags are always in it. Most of the rest (the share set
+     * in Settings > Home & Space) are the tags you've liked most over time, more-liked ones being more likely;
+     * the others are random picks from everything you've liked, opened and searched.
      */
     fun pick(count: Int): List<String> {
         val starred = data.starred.filterNot { BlockList.isTagBlocked(it) }
+        val room = (count - starred.size).coerceAtLeast(0)
+        val share = EnjoyerConfig.favorMostLiked.coerceIn(0, 100) / 100.0
+        val favorites = LikedTags.pickFavorites(
+            (room * share).roundToInt(),
+            exclude = starred.toSet() + removedNow,
+        )
         val others = data.scores.keys
-            .filter { it !in data.starred && !BlockList.isTagBlocked(it) }
+            .filter { it !in data.starred && it !in favorites && it !in removedNow && !BlockList.isTagBlocked(it) }
             .shuffled()
-            .take((count - starred.size).coerceAtLeast(0))
-        return (starred + others).shuffled()
+            .take(room - favorites.size)
+        return (starred + favorites + others).shuffled()
     }
+
+    /** True when the tag can appear in Space. */
+    fun isInPool(tag: String) = tag !in removedNow &&
+        (tag in data.scores || tag in data.starred || tag in LikedTags.cached())
 
     fun translation(tag: String) = data.translations[tag]
 
@@ -84,7 +101,10 @@ object SpaceInterests {
     )
 
     /** Takes the tag off Space; it can come back if you keep opening posts with it. */
-    fun remove(tag: String) = save(data.copy(scores = data.scores - tag, starred = data.starred - tag))
+    fun remove(tag: String) {
+        removedNow = removedNow + tag
+        save(data.copy(scores = data.scores - tag, starred = data.starred - tag))
+    }
 
     /** Blocks the tag everywhere in the app (it joins your block list) and takes it off Space. */
     suspend fun block(tag: String) {

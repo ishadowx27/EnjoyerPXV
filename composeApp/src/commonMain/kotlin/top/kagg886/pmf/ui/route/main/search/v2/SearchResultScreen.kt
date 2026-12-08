@@ -25,6 +25,7 @@ import top.kagg886.pixko.module.search.SearchTarget
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.LocalSnackBarHost
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.TabContainer
 import top.kagg886.pmf.ui.util.AuthorFetchScreen
 import top.kagg886.pmf.ui.util.IllustFetchScreen
@@ -77,6 +78,7 @@ fun SearchResultScreen(route: SearchResultRoute) {
                         Icon(Icons.AutoMirrored.Default.ArrowBack, null)
                     }
                 },
+                actions = { HomeButton() },
             )
         },
     ) { paddingValues ->

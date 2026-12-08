@@ -44,6 +44,7 @@ import top.kagg886.pmf.LocalSnackBarHost
 import top.kagg886.pmf.NavigationItem
 import top.kagg886.pmf.composeWithAppBar
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.SupportRTLModalNavigationDrawer
 import top.kagg886.pmf.ui.util.IllustFetchScreen
@@ -204,6 +205,7 @@ private fun BookmarkContent(
                                 }
                             },
                             actions = {
+                                HomeButton()
                                 IconButton(
                                     onClick = {
                                         scope.launch {

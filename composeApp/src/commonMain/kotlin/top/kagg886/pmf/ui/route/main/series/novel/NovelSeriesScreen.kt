@@ -50,6 +50,7 @@ import top.kagg886.pmf.backend.AppConfig
 import top.kagg886.pmf.openBrowser
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.ErrorPage
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.SupportRTLModalNavigationDrawer
 import top.kagg886.pmf.ui.util.AuthorCard
@@ -208,6 +209,7 @@ private fun NovelSeriesScreenContent(
                         }
                     },
                     actions = {
+                        HomeButton()
                         NovelSeriesScreenActions(
                             id,
                             true,
@@ -316,6 +318,7 @@ private fun NovelSeriesScreenDrawerContent(
                     }
                 },
                 actions = {
+                    HomeButton()
                     NovelSeriesScreenActions(
                         id,
                         showActionButton,

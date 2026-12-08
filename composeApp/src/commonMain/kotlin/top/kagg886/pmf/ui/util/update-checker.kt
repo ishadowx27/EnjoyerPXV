@@ -101,7 +101,8 @@ class UpdateCheckViewModel(
                 }
             }
 
-            if (AppConfig.checkFailedToast) {
+            // A check you asked for always says how it went.
+            if (force || AppConfig.checkFailedToast) {
                 postSideEffect(
                     UpdateCheckSideEffect.Toast(
                         getString(Res.string.update_check_failed),
@@ -121,7 +122,7 @@ class UpdateCheckViewModel(
             return@intent
         }
 
-        if (AppConfig.checkSuccessToast) {
+        if (force || AppConfig.checkSuccessToast) {
             postSideEffect(UpdateCheckSideEffect.Toast(getString(Res.string.version_latest)))
         }
 

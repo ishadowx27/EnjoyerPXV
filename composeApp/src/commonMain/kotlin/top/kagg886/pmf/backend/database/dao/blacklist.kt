@@ -42,6 +42,9 @@ interface BlackListDao {
     @Query("SELECT * FROM BlackListItem")
     fun allFlow(): Flow<List<BlackListItem>>
 
+    @Query("SELECT * FROM BlackListItem")
+    suspend fun allFlowOnce(): List<BlackListItem>
+
     @Query("DELETE FROM BlackListItem WHERE type = :type AND payload = :payload")
     suspend fun deleteRule(type: BlackListType, payload: String)
 }

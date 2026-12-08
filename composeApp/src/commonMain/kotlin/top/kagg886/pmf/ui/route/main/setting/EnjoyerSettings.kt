@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,21 +34,115 @@ import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.alorma.compose.settings.ui.SettingsSlider
 import com.alorma.compose.settings.ui.SettingsSwitch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import top.kagg886.pmf.backend.EnjoyerConfig
+import top.kagg886.pmf.backend.pixiv.PixivMuteSync
 import top.kagg886.pmf.ui.component.settings.SettingsGroup
 import top.kagg886.pmf.util.BlockList
 
-/** Settings > EnjoyerPXV: everything added on top of Pixiv-MultiPlatform, tunable without a new build. */
+/** Look & layout: button colors and sizes, safety frames, left-handed layout. */
 @Composable
-fun EnjoyerSettingsGroup() {
-    SettingsGroup(title = { Text("EnjoyerPXV") }) {
+fun EnjoyerLookSettings() {
+    SettingsGroup(title = { Text("Buttons, frames and layout") }) {
         Text(
             "Changes apply the next time a screen opens.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
+        SwitchPref(
+            "Left-handed layout",
+            "Share, like and download on the left of the title and description",
+            EnjoyerConfig.leftHanded,
+        ) { EnjoyerConfig.leftHanded = it }
+        SwitchPref(
+            "Safety frames",
+            "Green: safe, orange-yellow: questionable, red: R-18",
+            EnjoyerConfig.safetyFrames,
+        ) { EnjoyerConfig.safetyFrames = it }
+        SliderPref("Safety frame thickness", "px", 2..20, EnjoyerConfig.safetyFrameWidth) {
+            EnjoyerConfig.safetyFrameWidth = it
+        }
+        SliderPref("Views / likes / download box width", "dp", 64..140, EnjoyerConfig.statsBoxWidth) {
+            EnjoyerConfig.statsBoxWidth = it
+        }
+        SliderPref("Views / likes / download icon size", "dp", 18..44, EnjoyerConfig.statsIconSize) {
+            EnjoyerConfig.statsIconSize = it
+        }
+        ColorPref("Share button color", PALETTE, EnjoyerConfig.shareColor) { EnjoyerConfig.shareColor = it }
+        ColorPref("Like button color", PALETTE, EnjoyerConfig.likeColor) { EnjoyerConfig.likeColor = it }
+        ColorPref("Download button color", PALETTE, EnjoyerConfig.downloadColor) { EnjoyerConfig.downloadColor = it }
+        SliderPref("Tag table columns", "", 1..5, EnjoyerConfig.tagColumns) {
+            EnjoyerConfig.tagColumns = it
+        }
+        ColorPref("Selected tag color", PALETTE, EnjoyerConfig.tagSelectedColor) {
+            EnjoyerConfig.tagSelectedColor = it
+        }
+        ColorPref("\"Search by tag(s)\" button color", PALETTE, EnjoyerConfig.tagSearchButtonColor) {
+            EnjoyerConfig.tagSearchButtonColor = it
+        }
+        SliderPref("\"Search by tag(s)\" button height", "dp", 36..80, EnjoyerConfig.tagSearchButtonHeight) {
+            EnjoyerConfig.tagSearchButtonHeight = it
+        }
+    }
+}
 
-        // Picture cards
+/** Browsing & gallery: how posts and the gallery behave, messages, Back. */
+@Composable
+fun EnjoyerBrowsingSettings() {
+    SettingsGroup(title = { Text("Posts, gallery and navigation") }) {
+        SwitchPref(
+            "\"Find similar\" above the artist",
+            "Off: at the very bottom",
+            EnjoyerConfig.similarAboveAuthor,
+        ) { EnjoyerConfig.similarAboveAuthor = it }
+        SwitchPref("Tap anywhere to close the gallery", "Off: only taps outside the picture close it", EnjoyerConfig.galleryTapToClose) {
+            EnjoyerConfig.galleryTapToClose = it
+        }
+        SwitchPref("Gallery opens zoomed to fill the screen", "Drag to see the rest. Off: opens showing the whole picture", EnjoyerConfig.galleryOpenFilled) {
+            EnjoyerConfig.galleryOpenFilled = it
+        }
+        SliderPref("Message duration", "s", 1..5, EnjoyerConfig.messageMillis / 1000) {
+            EnjoyerConfig.messageMillis = it * 1000
+        }
+        SwitchPref("Press Back twice to exit", "Off: one Back on the first screen exits", EnjoyerConfig.exitConfirm) {
+            EnjoyerConfig.exitConfirm = it
+        }
+    }
+}
+
+/** Home & Space: what feeds them. */
+@Composable
+fun EnjoyerHomeSpaceSettings() {
+    SettingsGroup(title = { Text("Home and Space") }) {
+        SliderPref(
+            "Lean towards your most-liked tags",
+            "%",
+            0..100,
+            EnjoyerConfig.favorMostLiked,
+        ) { EnjoyerConfig.favorMostLiked = it }
+        Text(
+            "How much of Home and Space comes from the tags you've liked most over time. The rest comes from recent " +
+                "likes, searches and posts you opened.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        SwitchPref("Mix your tags into Home", "Most-liked tags, searched terms, recent likes, bookmark tags", EnjoyerConfig.homeMixTags) {
+            EnjoyerConfig.homeMixTags = it
+        }
+        SliderPref("Your tags per Home page", "", 0..6, EnjoyerConfig.homeTagsPerPage) {
+            EnjoyerConfig.homeTagsPerPage = it
+        }
+        SliderPref("Works per tag", "", 1..30, EnjoyerConfig.homeWorksPerTag) {
+            EnjoyerConfig.homeWorksPerTag = it
+        }
+        SliderPref("Space: tags per refresh", "", 5..30, EnjoyerConfig.spaceTagCount) { EnjoyerConfig.spaceTagCount = it }
+    }
+}
+
+/** Downloads: the arrow on cards and hold-to-save. */
+@Composable
+fun EnjoyerDownloadSettings() {
+    SettingsGroup(title = { Text("One-tap saving") }) {
         SwitchPref("Download arrow on picture cards", "One tap saves the original", EnjoyerConfig.cardSaveButton) {
             EnjoyerConfig.cardSaveButton = it
         }
@@ -70,78 +165,34 @@ fun EnjoyerSettingsGroup() {
         SwitchPref("Hold a picture to save it", "On cards, in the detail screen and in the gallery", EnjoyerConfig.longPressSave) {
             EnjoyerConfig.longPressSave = it
         }
+    }
+}
 
-        // Detail screen
-        SliderPref("Views / likes / download box width", "dp", 64..140, EnjoyerConfig.statsBoxWidth) {
-            EnjoyerConfig.statsBoxWidth = it
-        }
-        SliderPref("Views / likes / download icon size", "dp", 18..44, EnjoyerConfig.statsIconSize) {
-            EnjoyerConfig.statsIconSize = it
-        }
-        ColorPref("Share button color", PALETTE, EnjoyerConfig.shareColor) { EnjoyerConfig.shareColor = it }
-        ColorPref("Like button color", PALETTE, EnjoyerConfig.likeColor) { EnjoyerConfig.likeColor = it }
-        ColorPref("Download button color", PALETTE, EnjoyerConfig.downloadColor) { EnjoyerConfig.downloadColor = it }
-        SliderPref("Tag table columns", "", 1..5, EnjoyerConfig.tagColumns) {
-            EnjoyerConfig.tagColumns = it
-        }
-        ColorPref("Selected tag color", PALETTE, EnjoyerConfig.tagSelectedColor) {
-            EnjoyerConfig.tagSelectedColor = it
-        }
-        ColorPref("\"Search by tag(s)\" button color", PALETTE, EnjoyerConfig.tagSearchButtonColor) {
-            EnjoyerConfig.tagSearchButtonColor = it
-        }
-        SliderPref("\"Search by tag(s)\" button height", "dp", 36..80, EnjoyerConfig.tagSearchButtonHeight) {
-            EnjoyerConfig.tagSearchButtonHeight = it
-        }
-        SwitchPref(
-            "\"Find similar\" above the artist",
-            "Off: at the very bottom",
-            EnjoyerConfig.similarAboveAuthor,
-        ) { EnjoyerConfig.similarAboveAuthor = it }
-
-        // Gallery, messages, Back
-        SwitchPref("Tap anywhere to close the gallery", "Off: only taps outside the picture close it", EnjoyerConfig.galleryTapToClose) {
-            EnjoyerConfig.galleryTapToClose = it
-        }
-        SwitchPref("Gallery opens zoomed to fill the screen", "Drag to see the rest. Off: opens showing the whole picture", EnjoyerConfig.galleryOpenFilled) {
-            EnjoyerConfig.galleryOpenFilled = it
-        }
-        SliderPref("Message duration", "s", 1..5, EnjoyerConfig.messageMillis / 1000) {
-            EnjoyerConfig.messageMillis = it * 1000
-        }
-        SwitchPref("Press Back twice to exit", "Off: one Back on the first screen exits", EnjoyerConfig.exitConfirm) {
-            EnjoyerConfig.exitConfirm = it
-        }
-
-        // Space tab
-        SliderPref("Space: tags per refresh", "", 5..30, EnjoyerConfig.spaceTagCount) { EnjoyerConfig.spaceTagCount = it }
+/** Blocking: blocked tags and importing your pixiv mute list. */
+@Composable
+fun EnjoyerBlockingSettings() {
+    SettingsGroup(title = { Text("Blocked tags and users") }) {
         BlockedTags()
-
-        // Layout and safety frames
         SwitchPref(
-            "Left-handed layout",
-            "Share, like and download on the left of the title and description",
-            EnjoyerConfig.leftHanded,
-        ) { EnjoyerConfig.leftHanded = it }
-        SwitchPref(
-            "Safety frames",
-            "Green: safe, orange-yellow: questionable, red: R-18",
-            EnjoyerConfig.safetyFrames,
-        ) { EnjoyerConfig.safetyFrames = it }
-        SliderPref("Safety frame thickness", "px", 2..12, EnjoyerConfig.safetyFrameWidth) {
-            EnjoyerConfig.safetyFrameWidth = it
-        }
-
-        // Home feed
-        SwitchPref("Mix your tags into Home", "Most-searched terms, recent bookmark tags, bookmark tags", EnjoyerConfig.homeMixTags) {
-            EnjoyerConfig.homeMixTags = it
-        }
-        SliderPref("Your tags per Home page", "", 0..6, EnjoyerConfig.homeTagsPerPage) {
-            EnjoyerConfig.homeTagsPerPage = it
-        }
-        SliderPref("Works per tag", "", 1..30, EnjoyerConfig.homeWorksPerTag) {
-            EnjoyerConfig.homeWorksPerTag = it
-        }
+            "Import my pixiv mute list",
+            "Tags and users you muted on pixiv are added to the block list (once a day)",
+            EnjoyerConfig.importPixivMutes,
+        ) { EnjoyerConfig.importPixivMutes = it }
+        val scope = rememberCoroutineScope()
+        var status by remember { mutableStateOf<String?>(null) }
+        SettingsMenuLink(
+            title = { Text("Import pixiv mute list now") },
+            subtitle = { Text(status ?: "Adds anything new; nothing you blocked here is removed") },
+            onClick = {
+                status = "Importing…"
+                scope.launch {
+                    status = runCatching { PixivMuteSync.sync(force = true) }.fold(
+                        onSuccess = { (tags, users) -> "Added $tags tags and $users users" },
+                        onFailure = { "Couldn't import: ${it.message ?: "unknown error"}" },
+                    )
+                }
+            },
+        )
     }
 }
 

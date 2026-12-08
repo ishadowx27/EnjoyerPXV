@@ -53,6 +53,7 @@ import top.kagg886.pixko.module.user.SimpleMeProfile
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.route.main.bookmark.BookmarkRoute
 import top.kagg886.pmf.ui.route.main.detail.author.AuthorScreenWithoutCollapse
 import top.kagg886.pmf.ui.route.main.download.DownloadScreen
@@ -297,6 +298,7 @@ fun ProfileScreen(route: ProfileRoute) {
                                 Icon(Icons.Default.Menu, "")
                             }
                         },
+                        actions = { HomeButton() },
                     )
                 },
             ) {

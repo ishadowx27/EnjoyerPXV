@@ -23,6 +23,7 @@ import org.koin.core.parameter.parametersOf
 import top.kagg886.pixko.module.user.UserLikePublicity
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.res.*
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.icon.View
 import top.kagg886.pmf.ui.component.icon.ViewOff
 import top.kagg886.pmf.ui.util.AuthorFetchScreen
@@ -59,6 +60,7 @@ fun FollowScreen() {
                     }
                 },
                 actions = {
+                    HomeButton()
                     val isPublic = restrict == UserLikePublicity.PUBLIC
                     IconButton(
                         onClick = {

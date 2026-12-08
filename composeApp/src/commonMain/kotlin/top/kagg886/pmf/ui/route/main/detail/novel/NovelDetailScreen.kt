@@ -95,6 +95,7 @@ import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.ErrorPage
 import top.kagg886.pmf.ui.component.FavoriteButton
 import top.kagg886.pmf.ui.component.FavoriteState
+import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.ImagePreviewer
 import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.SupportRTLModalNavigationDrawer
@@ -547,6 +548,7 @@ private fun NovelDetailTopAppBar(
             }
         },
         actions = {
+            HomeButton()
             Row {
                 Column {
                     var expanded by remember { mutableStateOf(false) }

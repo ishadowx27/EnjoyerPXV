@@ -108,6 +108,7 @@ import top.kagg886.pmf.backend.cachePath
 import top.kagg886.pmf.backend.currentPlatform
 import top.kagg886.pmf.backend.database.databaseBuilder
 import top.kagg886.pmf.backend.pixiv.PixivConfig
+import top.kagg886.pmf.backend.pixiv.PixivMuteSync
 import top.kagg886.pmf.backend.pixiv.PixivTokenStorage
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.DownloadChoiceDialog
@@ -178,6 +179,8 @@ import top.kagg886.pmf.ui.route.main.series.novel.NovelSeriesFetchModel
 import top.kagg886.pmf.ui.route.main.series.novel.NovelSeriesRoute
 import top.kagg886.pmf.ui.route.main.series.novel.NovelSeriesScreen
 import top.kagg886.pmf.ui.route.main.series.novel.NovelSeriesScreenModel
+import top.kagg886.pmf.ui.route.main.setting.SettingCategoryRoute
+import top.kagg886.pmf.ui.route.main.setting.SettingCategoryScreen
 import top.kagg886.pmf.ui.route.main.setting.filter.SettingFilterRoute
 import top.kagg886.pmf.ui.route.main.setting.filter.SettingFilterScreen
 import top.kagg886.pmf.ui.route.main.space.NewestIllustViewModel
@@ -199,6 +202,7 @@ import top.kagg886.pmf.ui.util.rememberSupportPixivNavigateUriHandler
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
 import top.kagg886.pmf.ui.util.useWideScreenMode
 import top.kagg886.pmf.util.BlockList
+import top.kagg886.pmf.util.LikedTags
 import top.kagg886.pmf.util.SerializedTheme
 import top.kagg886.pmf.util.UgoiraFetcher
 import top.kagg886.pmf.util.getString
@@ -247,6 +251,7 @@ private val config = SavedStateConfiguration {
             subclass(serializer = BookmarkRoute.serializer())
             subclass(serializer = FollowRoute.serializer())
             subclass(serializer = AboutRoute.serializer())
+            subclass(serializer = SettingCategoryRoute.serializer())
             subclass(serializer = IllustDetailRoute.serializer())
             subclass(serializer = IllustSimilarRoute.serializer())
             subclass(serializer = NovelDetailRoute.serializer())
@@ -277,7 +282,13 @@ fun App(start: NavKey = WelcomeRoute) {
         mutableStateOf(AppConfig.colorScheme)
     }
     // Read the block list once and keep it in memory for every screen.
-    LaunchedEffect(Unit) { BlockList.start() }
+    LaunchedEffect(Unit) {
+        BlockList.start()
+        // Count the tags you've liked most over time (at most once a day), for Home and Space.
+        runCatching { LikedTags.counts() }
+        // Copy the tags and users you muted on pixiv into the block list (at most once a day).
+        runCatching { PixivMuteSync.sync() }
+    }
     CompositionLocalProvider(
         LocalDarkSettings provides darkModeValue,
         LocalColorScheme provides colorSchemeValue,
@@ -561,6 +572,7 @@ fun setupEnv() {
                 navigation<FollowRoute> { FollowScreen() }
 
                 navigation<AboutRoute> { AboutScreen() }
+                navigation<SettingCategoryRoute> { SettingCategoryScreen(it) }
 
                 viewModelOf(::IllustDetailViewModel)
                 viewModelOf(::IllustCommentViewModel)
