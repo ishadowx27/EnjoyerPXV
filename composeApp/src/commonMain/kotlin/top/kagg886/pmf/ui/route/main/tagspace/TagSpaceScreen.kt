@@ -37,7 +37,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +58,7 @@ import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.composeWithAppBar
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
+import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
 import top.kagg886.pmf.ui.util.safetyFrame
 import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.withoutBlocked
@@ -68,8 +68,7 @@ import top.kagg886.pmf.util.withoutBlocked
 data object TagSpaceRoute : NavKey
 
 /**
- * One tag's row. Posts load 30 at a time, mixing the tag's popular and newest works, and more load as you scroll
- * to the end, so only what you look at is kept in memory.
+ * One tag's row: 30 posts mixing the tag's popular and newest works. Tap the tag's name to see all of its posts.
  */
 private class SpaceRow(val tag: String) {
     val posts = mutableStateListOf<Illust>()
@@ -89,7 +88,7 @@ private class SpaceRow(val tag: String) {
             val fresh = mutableListOf<Illust>()
             val seen = posts.mapTo(HashSet()) { it.id }
             // Alternate between the tag's popular and newest works until 30 new posts are found.
-            while (fresh.size < 30 && !(popularDone && newestDone)) {
+            while (fresh.size < ROW_SIZE * 2 && !(popularDone && newestDone)) {
                 if (!popularDone) {
                     // Popular sorting can be refused for accounts without Premium: then only newest is used.
                     val batch = runCatching { loadPage(tag, SearchSort.POPULAR_DESC, popularPage++) }.getOrDefault(emptyList())
@@ -102,14 +101,16 @@ private class SpaceRow(val tag: String) {
                     fresh += batch.filter { seen.add(it.id) }
                 }
             }
-            done = popularDone && newestDone
-            posts += fresh.filterNot { it.isBookMarked }.withoutBlocked().shuffled()
+            // Each row holds 30 posts at most.
+            done = true
+            posts += fresh.filterNot { it.isBookMarked }.withoutBlocked().shuffled().take(ROW_SIZE)
         }.onFailure { failed = true }
         loading = false
     }
 
     private companion object {
-        const val MAX_PAGES = 15
+        const val MAX_PAGES = 4
+        const val ROW_SIZE = 30
     }
 }
 
@@ -173,19 +174,29 @@ private fun SpaceSection(row: SpaceRow) {
     val listState = rememberLazyListState()
 
     LaunchedEffect(row) { if (row.posts.isEmpty()) row.loadMore() }
-    // Load the next 30 when you scroll close to the end of the row.
-    LaunchedEffect(row, listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .collect { last -> if (last >= row.posts.size - 6 && row.posts.isNotEmpty()) row.loadMore() }
-    }
 
     OutlinedCard(Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(tag, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Tap the tag's name to open all of its posts.
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable {
+                    stack += SearchResultRoute(
+                        keyword = listOf(tag),
+                        sort = SearchSort.DATE_DESC,
+                        target = SearchTarget.EXACT_MATCH_FOR_TAGS,
+                    )
+                },
+            ) {
+                Text(
+                    tag,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 SpaceInterests.translation(tag)?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -238,11 +249,6 @@ private fun SpaceSection(row: SpaceRow) {
                                 .safetyFrame(work)
                                 .clickable { stack += IllustDetailRoute(index, ids) },
                         )
-                    }
-                    if (row.loading) {
-                        item {
-                            Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        }
                     }
                 }
             }

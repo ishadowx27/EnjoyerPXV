@@ -2,6 +2,17 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.1.0
+
+The finished 2.1.0, with everything from the three betas plus:
+
+**Translate**
+- **Fixed:** "Couldn't translate: Google answered 429" (Google saying it's too busy). Translate now tries several services in turn (two Google addresses, Lingva and MyMemory), then the phone's own translator. A service that says it's busy is skipped for a few minutes. If everything fails, the message lists what each one said.
+
+**Space**
+- **Tap a tag's name** to open all of that tag's posts.
+- **30 posts per row:** each row now holds up to 30 posts, mixing the tag's popular and newest works.
+
 ## v2.1.0-beta3
 
 - **Removed:** the **Add tag** button from beta 2. It didn't work well, so it has been taken out. Everything else stays the same as beta 2.

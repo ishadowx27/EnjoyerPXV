@@ -28,14 +28,19 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
+import kotlin.time.Clock
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import top.kagg886.pmf.backend.PlatformEngine
 
@@ -56,33 +61,91 @@ private val translateHttp by lazy {
     }
 }
 
-/** Google Translate's public web endpoint: the language is detected automatically. */
-private suspend fun translateOnline(text: String): String {
-    val response = translateHttp.get("https://translate.googleapis.com/translate_a/single") {
-        parameter("client", "gtx")
-        parameter("sl", "auto")
-        parameter("tl", "en")
-        parameter("dt", "t")
-        parameter("q", text)
-    }
-    check(response.status.isSuccess()) { "Google Translate answered ${response.status.value}" }
-    // [[["translated","original",...],...],...]
-    val parts = Json.parseToJsonElement(response.bodyAsText()).jsonArray[0] as JsonArray
-    return parts.joinToString("") { (it as JsonArray)[0].jsonPrimitive.content }
+/** One free translation service. */
+private class Service(val name: String, val translate: suspend (String) -> String)
+
+private fun JsonElement.firstString(): String = when (this) {
+    is JsonArray -> first().firstString()
+    else -> jsonPrimitive.content
 }
 
+private suspend fun getText(url: String, block: HttpRequestBuilder.() -> Unit = {}): String {
+    val response = translateHttp.get(url, block)
+    if (!response.status.isSuccess()) throw ServiceError(response.status.value)
+    return response.bodyAsText()
+}
+
+private class ServiceError(val code: Int) : Exception("answered $code")
+
+/** Tried in this order; a service that says "too busy" (429) is skipped for a few minutes. */
+private val services = listOf(
+    // Google, the address its Chrome extension uses.
+    Service("Google") { text ->
+        val body = getText("https://clients5.google.com/translate_a/t") {
+            parameter("client", "dict-chrome-ex")
+            parameter("sl", "auto")
+            parameter("tl", "en")
+            parameter("q", text)
+        }
+        Json.parseToJsonElement(body).firstString()
+    },
+    // Google, the address its web widgets use.
+    Service("Google 2") { text ->
+        val body = getText("https://translate.googleapis.com/translate_a/single") {
+            parameter("client", "gtx")
+            parameter("sl", "auto")
+            parameter("tl", "en")
+            parameter("dt", "t")
+            parameter("q", text)
+        }
+        // [[["translated","original",...],...],...]
+        val parts = Json.parseToJsonElement(body).jsonArray[0] as JsonArray
+        parts.joinToString("") { (it as JsonArray)[0].jsonPrimitive.content }
+    },
+    // Lingva, an open-source front end to Google Translate.
+    Service("Lingva") { text ->
+        val body = getText("https://lingva.ml/api/v1/auto/en/${text.encodeURLPathPart()}")
+        Json.parseToJsonElement(body).jsonObject.getValue("translation").jsonPrimitive.content
+    },
+    // MyMemory (short texts only).
+    Service("MyMemory") { text ->
+        require(text.length <= 500) { "text too long" }
+        val body = getText("https://api.mymemory.translated.net/get") {
+            parameter("q", text)
+            parameter("langpair", "autodetect|en")
+        }
+        val data = Json.parseToJsonElement(body).jsonObject
+        data.getValue("responseData").jsonObject.getValue("translatedText").jsonPrimitive.content
+    },
+)
+
+/** When each service last said it was too busy. */
+private val busyUntil = HashMap<String, Long>()
+
+private fun now() = Clock.System.now().toEpochMilliseconds()
+
 /**
- * Translates [text] into English: online first (fast, no download), then on the phone if that fails.
- * Throws with a readable reason when both fail.
+ * Translates [text] into English: tries each online service in turn, then the phone's own translator.
+ * Throws with a readable reason when everything fails.
  */
 suspend fun translateToEnglish(text: String): String {
     if (text.isBlank()) return text
-    val online = runCatching { translateOnline(text) }
-    online.getOrNull()?.takeIf { it.isNotBlank() }?.let { return it }
+    val problems = mutableListOf<String>()
+    for (service in services) {
+        if ((busyUntil[service.name] ?: 0L) > now()) {
+            problems += "${service.name} busy"
+            continue
+        }
+        val result = runCatching { service.translate(text) }
+        result.getOrNull()?.takeIf { it.isNotBlank() }?.let { return it }
+        val error = result.exceptionOrNull()
+        if (error is ServiceError && error.code == 429) busyUntil[service.name] = now() + 5 * 60_000
+        problems += "${service.name} ${error?.message ?: "gave no text"}"
+    }
     val device = runCatching { translateOnDevice(text) }
     device.getOrNull()?.let { return it }
-    val reason = online.exceptionOrNull()?.message ?: device.exceptionOrNull()?.message ?: "unknown error"
-    throw IllegalStateException(reason)
+    problems += "phone ${device.exceptionOrNull()?.message ?: "translator not available"}"
+    throw IllegalStateException(problems.joinToString("; "))
 }
 
 /** Translations made while the app runs, so switching back and forth is instant. */
