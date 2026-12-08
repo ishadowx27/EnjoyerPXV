@@ -238,15 +238,10 @@ object QuickSave : KoinComponent {
             val message = when (val result = save(illust, page, mode)) {
                 is Result.Saved -> when {
                     result.failed > 0 -> partlySaved(result)
-
                     result.into != null && result.saved > 0 -> "Saved ${result.saved} pictures to ${result.into}"
-
                     result.saved == 0 && result.skipped > 0 -> "Already saved"
-
                     result.skipped > 0 -> "Saved ${result.saved} (${result.skipped} already saved)"
-
                     result.saved == 1 -> "Saved"
-
                     else -> "Saved ${result.saved} files"
                 }
 
