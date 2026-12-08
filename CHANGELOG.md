@@ -2,6 +2,15 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.2.0-beta
+
+**Translate text in pictures**
+- **New:** a **Translate** button (文A) in the full-screen picture view. It finds Japanese, Korean or Chinese text in the picture, translates it into English, and puts a box over each piece of text.
+- Boxes start see-through. **Tap a box** to cover it with the English, and tap again to see the original. Boxes follow you as you zoom and pan.
+- Tap the Translate button again to hide or show all the boxes.
+- The text reader is built into the app and reads the picture on your phone, so it doesn't depend on Google services. The text it finds is then translated online the same way as titles and comments. Because of the built-in reader, the app download is bigger.
+- Works best on clean printed text. Handwriting, stylized lettering and text written vertically may be missed or read wrong.
+
 ## v2.1.0
 
 The finished 2.1.0, with everything from the three betas plus:

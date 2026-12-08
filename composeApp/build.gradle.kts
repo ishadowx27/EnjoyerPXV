@@ -244,6 +244,10 @@ kotlin {
             // On-device translation (Translate buttons on descriptions and comments).
             implementation("com.google.mlkit:translate:17.0.3")
             implementation("com.google.mlkit:language-id:17.0.6")
+            // Reading Japanese, Korean and Chinese text in pictures, built into the app (works offline).
+            implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+            implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+            implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
         }
 
         iosMain.dependencies {

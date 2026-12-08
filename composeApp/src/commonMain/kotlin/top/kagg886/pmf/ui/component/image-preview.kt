@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -15,8 +16,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -24,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -74,6 +79,7 @@ import top.kagg886.pmf.shareFile
 import top.kagg886.pmf.ui.component.icon.Copy
 import top.kagg886.pmf.ui.component.icon.Download
 import top.kagg886.pmf.ui.component.icon.Save
+import top.kagg886.pmf.util.TranslateIcon
 import top.kagg886.pmf.util.UGOIRA_SCHEME
 import top.kagg886.pmf.util.getString
 import top.kagg886.pmf.util.logger
@@ -98,6 +104,8 @@ fun ImagePreviewer(
     val ctx = LocalPlatformContext.current
     // The app's own snackbar sits behind this full-screen dialog, so the preview shows its own.
     val previewSnack = remember { SnackbarHostState() }
+    // Text found and translated in each page, kept while the gallery is open.
+    val translations = remember { mutableStateMapOf<Int, PictureTranslation>() }
     Box {
         HorizontalPager(
             state = pagerState,
@@ -244,51 +252,55 @@ fun ImagePreviewer(
                 val focus = if (tall) Offset(viewport.width / 2f, 0f) else Offset(viewport.width / 2f, viewport.height / 2f)
                 state.zoomTo(zoomFactor = fill, centroid = focus, animationSpec = snap())
             }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                onSuccess = { s ->
-                    val size = Size(s.result.image.width.toFloat(), s.result.image.height.toFloat())
-                    val location = ZoomableContentLocation.scaledToFitAndCenterAligned(size)
-                    state.setContentLocation(location)
-                    pictureSize = size
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onSizeChanged { size -> viewport = size }
-                    .runIf(currentPlatform is Platform.Desktop) {
-                        pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    if (event.type == PointerEventType.Press) {
-                                        val change = event.changes.firstOrNull() ?: continue
-                                        if (event.buttons.isSecondaryPressed) {
-                                            change.consume()
-                                            showBottomDialog = true
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    onSuccess = { s ->
+                        val size = Size(s.result.image.width.toFloat(), s.result.image.height.toFloat())
+                        val location = ZoomableContentLocation.scaledToFitAndCenterAligned(size)
+                        state.setContentLocation(location)
+                        pictureSize = size
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { size -> viewport = size }
+                        .runIf(currentPlatform is Platform.Desktop) {
+                            pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        if (event.type == PointerEventType.Press) {
+                                            val change = event.changes.firstOrNull() ?: continue
+                                            if (event.buttons.isSecondaryPressed) {
+                                                change.consume()
+                                                showBottomDialog = true
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                    .zoomable(
-                        state = state,
-                        onClick = { offset ->
-                            // A tap anywhere closes the gallery, on the picture too (can be turned off in Settings).
-                            if (EnjoyerConfig.galleryTapToClose || offset !in state.transformedContentBounds) onDismiss()
-                        },
-                        onLongClick = { offset ->
-                            if (offset in state.transformedContentBounds) {
-                                if (onQuickSave != null && EnjoyerConfig.longPressSave) {
-                                    onQuickSave(pagerState.currentPage, previewSnack)
-                                } else {
-                                    showBottomDialog = true
+                        .zoomable(
+                            state = state,
+                            onClick = { offset ->
+                                // A tap anywhere closes the gallery, on the picture too (can be turned off in Settings).
+                                if (EnjoyerConfig.galleryTapToClose || offset !in state.transformedContentBounds) onDismiss()
+                            },
+                            onLongClick = { offset ->
+                                if (offset in state.transformedContentBounds) {
+                                    if (onQuickSave != null && EnjoyerConfig.longPressSave) {
+                                        onQuickSave(pagerState.currentPage, previewSnack)
+                                    } else {
+                                        showBottomDialog = true
+                                    }
                                 }
-                            }
-                        },
-                    ),
-            )
+                            },
+                        ),
+                )
+                // Boxes over text found by Translate; they follow zooming and panning.
+                PictureTextOverlay(translations[it], state.transformedContentBounds)
+            }
         }
 
         Card(
@@ -330,6 +342,51 @@ fun ImagePreviewer(
                     enabled = pagerState.currentPage < data.size - 1,
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
+                }
+                // Translate: reads Japanese, Korean or Chinese text in the picture and puts boxes over it.
+                // Tapping again hides or shows the boxes.
+                Spacer(Modifier.width(5.dp))
+                val current = translations[pagerState.currentPage]
+                IconButton(
+                    onClick = {
+                        val page = pagerState.currentPage
+                        val found = translations[page]
+                        if (found?.boxes?.isNotEmpty() == true) {
+                            found.visible = !found.visible
+                        } else {
+                            scope.launch {
+                                val bytes = ctx.readBytes(data[page].toString())
+                                if (bytes == null) {
+                                    previewSnack.showSnackbar("The picture is still loading, try again in a moment")
+                                    return@launch
+                                }
+                                val translation = PictureTranslation().also { t -> translations[page] = t }
+                                launch { previewSnack.showSnackbar("Reading the text…") }
+                                val message = runCatching { translation.run(bytes) }
+                                    .getOrElse { e ->
+                                        translations.remove(page)
+                                        "Couldn't translate: ${e.message ?: "unknown error"}"
+                                    }
+                                previewSnack.currentSnackbarData?.dismiss()
+                                previewSnack.showSnackbar(message)
+                            }
+                        }
+                    },
+                    enabled = current?.reading != true,
+                ) {
+                    if (current?.reading == true) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            TranslateIcon,
+                            contentDescription = "Translate text in picture",
+                            tint = if (current?.boxes?.isNotEmpty() == true && current.visible) {
+                                Color(0xFF0096FF)
+                            } else {
+                                LocalContentColor.current
+                            },
+                        )
+                    }
                 }
                 if (onQuickSave != null) {
                     Spacer(Modifier.width(5.dp))
