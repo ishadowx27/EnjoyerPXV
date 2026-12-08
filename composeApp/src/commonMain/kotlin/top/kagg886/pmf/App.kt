@@ -140,6 +140,8 @@ import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailViewModel
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustSimilarRoute
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustSimilarScreen
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustSimilarViewModel
+import top.kagg886.pmf.ui.route.main.detail.illust.TagEditRoute
+import top.kagg886.pmf.ui.route.main.detail.illust.TagEditScreen
 import top.kagg886.pmf.ui.route.main.detail.novel.NovelCommentViewModel
 import top.kagg886.pmf.ui.route.main.detail.novel.NovelDetailRoute
 import top.kagg886.pmf.ui.route.main.detail.novel.NovelDetailScreen
@@ -243,6 +245,7 @@ private val config = SavedStateConfiguration {
             subclass(serializer = RankRoute.serializer())
             subclass(serializer = LikedRoute.serializer())
             subclass(serializer = TagSpaceRoute.serializer())
+            subclass(serializer = TagEditRoute.serializer())
             subclass(serializer = ProfileRoute.serializer())
             subclass(serializer = BookmarkRoute.serializer())
             subclass(serializer = FollowRoute.serializer())
@@ -548,6 +551,7 @@ fun setupEnv() {
                 navigation<RankRoute> { RankScreen() }
                 navigation<LikedRoute> { LikedScreen() }
                 navigation<TagSpaceRoute> { TagSpaceScreen() }
+                navigation<TagEditRoute> { TagEditScreen(it) }
 
                 navigation<ProfileRoute> { key -> ProfileScreen(key) }
 

@@ -12,7 +12,14 @@ import io.ktor.client.statement.bodyAsBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import moe.tarsin.gif.encodeGif
 import okio.FileSystem
@@ -46,7 +53,7 @@ object QuickSave : KoinComponent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     sealed interface Result {
-        data class Saved(val saved: Int, val skipped: Int, val into: String? = null) : Result
+        data class Saved(val saved: Int, val skipped: Int, val into: String? = null, val failed: Int = 0) : Result
         data object NoFolder : Result
         data class Failed(val error: Throwable) : Result
     }
@@ -134,22 +141,41 @@ object QuickSave : KoinComponent {
         }
     }
 
-    private suspend fun savePages(fs: FileSystem, dir: Path, illust: Illust, urls: List<String>, indices: List<Int>): Result {
-        var saved = 0
-        var skipped = 0
-        for (i in indices.map { it.coerceIn(urls.indices) }) {
-            val url = urls[i]
-            val name = dir / pageName(illust, i, url)
-            if (fs.exists(name)) {
-                skipped++
-                continue
+    /**
+     * Saves the given pages into [dir]. Pictures download three at a time; each one is retried up to three times,
+     * and a picture that still fails doesn't stop the others. Pictures already in the folder are skipped, so tapping
+     * Download again fills in whatever is missing.
+     */
+    private suspend fun savePages(fs: FileSystem, dir: Path, illust: Illust, urls: List<String>, indices: List<Int>): Result = coroutineScope {
+        val existing = runCatching { fs.list(dir).mapTo(HashSet()) { it.name } }.getOrDefault(emptySet())
+        val downloads = Semaphore(3)
+        val writes = Mutex()
+        val outcomes = indices.distinct().map { it.coerceIn(urls.indices) }.map { i ->
+            async {
+                val url = urls[i]
+                val fileName = pageName(illust, i, url)
+                // Already there (and not an empty leftover from an interrupted save): skip it.
+                if (fileName in existing && (runCatching { fs.metadataOrNull(dir / fileName)?.size }.getOrNull() ?: 0L) > 0L) {
+                    return@async PageOutcome.SKIPPED
+                }
+                val ok = (1..3).any { attempt ->
+                    runCatching {
+                        val bytes = downloads.withPermit { net.get(url).bodyAsBytes() }
+                        check(bytes.isNotEmpty()) { "empty download" }
+                        writes.withLock { fs.sink(dir / fileName).buffer().use { it.write(bytes) } }
+                    }.onFailure { logger.w(it) { "page ${i + 1} of ${illust.id}, attempt $attempt failed" } }.isSuccess
+                }
+                if (ok) PageOutcome.SAVED else PageOutcome.FAILED
             }
-            val bytes = net.get(url).bodyAsBytes()
-            fs.sink(name).buffer().use { it.write(bytes) }
-            saved++
-        }
-        return Result.Saved(saved, skipped)
+        }.awaitAll()
+        Result.Saved(
+            saved = outcomes.count { it == PageOutcome.SAVED },
+            skipped = outcomes.count { it == PageOutcome.SKIPPED },
+            failed = outcomes.count { it == PageOutcome.FAILED },
+        )
     }
+
+    private enum class PageOutcome { SAVED, SKIPPED, FAILED }
 
     private suspend fun saveUgoira(fs: FileSystem, illust: Illust): Result {
         val name = "${fileBase(illust)}_1.gif".toPath()
@@ -206,6 +232,9 @@ object QuickSave : KoinComponent {
             }
             val message = when (val result = save(illust, page, mode)) {
                 is Result.Saved -> when {
+                    result.failed > 0 -> "Saved ${result.saved + result.skipped} of ${result.saved + result.skipped + result.failed}. " +
+                        "${result.failed} couldn't be saved: tap Download again to get them"
+
                     result.into != null && result.saved > 0 -> "Saved ${result.saved} pictures to ${result.into}"
                     result.saved == 0 && result.skipped > 0 -> "Already saved"
                     result.skipped > 0 -> "Saved ${result.saved} (${result.skipped} already saved)"

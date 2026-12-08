@@ -2,6 +2,15 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.1.0-beta2
+
+**Downloads**
+- **Fixed:** "Download gallery" (the folder option) saves every picture in the post, not just the first 3.
+- **Faster and sturdier:** pictures download three at a time, and each one is retried if the connection hiccups. If some still fail, the message says how many, and tapping Download again fills in only the missing ones.
+
+**Tags**
+- **New: Add tag.** Under a post's tags, an **Add tag** button opens the post's pixiv page inside the app, where pixiv's tag editor lets you add tags. It only appears when the artist allows it; when the tags are locked, a note says so.
+
 ## v2.1.0-beta
 
 **Downloads**
