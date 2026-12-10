@@ -61,7 +61,10 @@ import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.dokar.chiptextfield.util.runIf
 import kotlin.math.max
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.saket.telephoto.zoomable.ZoomLimit
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableContentLocation
@@ -303,7 +306,27 @@ fun ImagePreviewer(
                         ),
                 )
                 // Boxes over text found by Translate; they follow zooming and panning.
-                PictureTextOverlay(translations[it], state.transformedContentBounds)
+                // With automatic translation on, each page reads its own text once its picture has loaded.
+                val pageKey = data[it].toString()
+                val auto = if (EnjoyerConfig.autoPictureText) {
+                    remember(pageKey) { PictureTextCache.getOrCreate(pageKey) }
+                } else {
+                    null
+                }
+                if (auto != null) {
+                    LaunchedEffect(pageKey) {
+                        repeat(60) {
+                            if (auto.boxes != null || auto.reading) return@LaunchedEffect
+                            val bytes = withContext(Dispatchers.Default) { ctx.readBytes(pageKey) }
+                            if (bytes != null) {
+                                runCatching { auto.run(bytes) }.onFailure { PictureTextCache.forget(pageKey) }
+                                return@LaunchedEffect
+                            }
+                            delay(500)
+                        }
+                    }
+                }
+                PictureTextOverlay(translations[it] ?: auto, state.transformedContentBounds)
             }
         }
 
@@ -350,11 +373,12 @@ fun ImagePreviewer(
                 // Translate: reads Japanese, Korean or Chinese text in the picture and puts boxes over it.
                 // Tapping again hides or shows the boxes.
                 Spacer(Modifier.width(5.dp))
-                val current = translations[pagerState.currentPage]
+                val currentKey = data[pagerState.currentPage].toString()
+                val current = translations[pagerState.currentPage] ?: PictureTextCache.get(currentKey)
                 IconButton(
                     onClick = {
                         val page = pagerState.currentPage
-                        val found = translations[page]
+                        val found = translations[page] ?: PictureTextCache.get(data[page].toString())
                         if (found?.boxes?.isNotEmpty() == true) {
                             found.visible = !found.visible
                         } else {

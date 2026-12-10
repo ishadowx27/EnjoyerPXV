@@ -28,6 +28,10 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var animatedRibbon by boolean("animated_ribbon", true)
     var ribbonSize by int("ribbon_size", 14)
 
+    // Translate text in pictures by itself (in the post and in the full-screen view).
+    var autoPictureText by boolean("auto_picture_text", true)
+    var pictureTextOpen by boolean("picture_text_open", false)
+
     const val MARKER_NONE = 0
     const val MARKER_RIBBON = 1
     const val MARKER_FRAME = 2

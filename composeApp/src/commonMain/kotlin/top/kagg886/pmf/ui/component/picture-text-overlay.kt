@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,19 +26,70 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.LocalPlatformContext
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.util.PictureTextBlock
 import top.kagg886.pmf.util.readPictureText
 import top.kagg886.pmf.util.translateToEnglish
 
 /** One box over a picture: the text found there, its English, and whether the English is showing. */
 class TranslatedBox(val block: PictureTextBlock, val english: String) {
-    var open by mutableStateOf(false)
+    // Shown in English straight away when "Show English right away" is on.
+    var open by mutableStateOf(EnjoyerConfig.pictureTextOpen)
 }
 
-/** The text found in one picture of the gallery. */
+private val readLock = Mutex()
+
+/** Results kept while the app runs, per picture address, so a picture is read and translated only once. */
+object PictureTextCache {
+    private val entries = LinkedHashMap<String, PictureTranslation>()
+
+    fun get(key: String): PictureTranslation? = entries[key]
+
+    fun getOrCreate(key: String): PictureTranslation = entries.getOrPut(key) { PictureTranslation() }.also {
+        if (entries.size > 60) entries.remove(entries.keys.first())
+    }
+
+    fun forget(key: String) {
+        entries.remove(key)
+    }
+}
+
+/**
+ * Reads and translates the picture at [key] by itself once it has loaded (when that's turned on in Settings), then
+ * draws the boxes over it. [size] is the picture's size on screen.
+ */
+@Composable
+fun AutoPictureText(key: String, loaded: Boolean, size: IntSize) {
+    if (!EnjoyerConfig.autoPictureText) return
+    val ctx = LocalPlatformContext.current
+    val translation = remember(key) { PictureTextCache.getOrCreate(key) }
+    LaunchedEffect(key, loaded) {
+        if (!loaded || translation.boxes != null || translation.reading) return@LaunchedEffect
+        val bytes = withContext(Dispatchers.Default) { ctx.readBytes(key) } ?: return@LaunchedEffect
+        runCatching { translation.run(bytes) }.onFailure { PictureTextCache.forget(key) }
+    }
+    Box(Modifier.fillMaxSize()) {
+        PictureTextOverlay(translation, Rect(0f, 0f, size.width.toFloat(), size.height.toFloat()))
+        if (translation.reading) {
+            // A small spinner while the text is being read and translated.
+            CircularProgressIndicator(
+                strokeWidth = 2.dp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+            )
+        }
+    }
+}
+
+/** The text found in one picture. */
 class PictureTranslation {
     var reading by mutableStateOf(false)
     var boxes by mutableStateOf<List<TranslatedBox>?>(null)
@@ -49,7 +103,8 @@ class PictureTranslation {
     suspend fun run(bytes: ByteArray): String {
         reading = true
         try {
-            val blocks = readPictureText(bytes)
+            // One picture is read at a time; reading is heavy work for the phone.
+            val blocks = readLock.withLock { readPictureText(bytes) }
             if (blocks.isEmpty()) {
                 boxes = emptyList()
                 return "No Japanese, Korean or Chinese text found"

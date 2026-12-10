@@ -2,6 +2,15 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.4.0-beta
+
+**Text in pictures, translated by itself**
+- **Automatic:** pictures in a post (and in the full-screen view) are now read on their own as soon as they load. Every piece of Japanese, Korean or Chinese text found gets a box over it; no button needed. A small spinner shows while a picture is being read.
+- **Tap a box** to see its English; tap again for the original. To have every box show the English right away, turn on "Show the English right away".
+- **Manga-friendly:** tall pages and multi-panel strips are read in overlapping slices, so small lettering isn't lost. Vertical text in speech bubbles is gathered into one box per bubble and read in manga order (columns right to left, top to bottom).
+- Each picture is read and translated once; going back to it shows the boxes instantly.
+- Settings → Browsing & gallery: "Translate text in pictures by itself" (on by default) and "Show the English right away" (off by default).
+
 ## v2.3.0-beta3
 
 - **Plain ribbons:** the corner ribbons no longer have words on them; the color alone tells you: green safe, yellow sexy, red R-18.

@@ -36,12 +36,14 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import coil3.compose.AsyncImage
@@ -82,6 +84,7 @@ import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.useTempFile
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.*
+import top.kagg886.pmf.ui.component.AutoPictureText
 import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
 import top.kagg886.pmf.ui.component.icon.Copy
@@ -401,148 +404,126 @@ private fun IllustPreview(
         ) {
             itemsIndexed(img, key = { i, _ -> i }) { i, uri ->
                 var ratio by remember { mutableStateOf(illust.width.toFloat() / illust.height) }
-                SubcomposeAsyncImage(
-                    model = uri,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
-                    onState = { state: State ->
-                        if (state is State.Success) {
-                            val image = state.result.image
-                            ratio = image.width.toFloat() / image.height.toFloat()
+                var loaded by remember { mutableStateOf(false) }
+                var shownSize by remember { mutableStateOf(IntSize.Zero) }
+                Box(Modifier.fillMaxWidth().onSizeChanged { shownSize = it }) {
+                    SubcomposeAsyncImage(
+                        model = uri,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
+                        onState = { state: State ->
+                            loaded = state is State.Success
+                            if (state is State.Success) {
+                                val image = state.result.image
+                                ratio = image.width.toFloat() / image.height.toFloat()
+                            }
+                        },
+                        contentDescription = null,
+                    ) {
+                        var menuOffsetPx by remember {
+                            mutableStateOf(DpOffset.Zero)
                         }
-                    },
-                    contentDescription = null,
-                ) {
-                    var menuOffsetPx by remember {
-                        mutableStateOf(DpOffset.Zero)
-                    }
-                    var menuExpanded by remember {
-                        mutableStateOf(false)
-                    }
-                    val density = LocalDensity.current
-                    val state by painter.state.collectAsState()
-                    when (val s = state) {
-                        is State.Success -> SubcomposeAsyncImageContent(
-                            modifier = Modifier
-                                .runIf(currentPlatform is Platform.Desktop) {
-                                    pointerInput(Unit) {
-                                        awaitPointerEventScope {
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                if (event.type == PointerEventType.Press) {
-                                                    val change = event.changes.firstOrNull() ?: continue
-                                                    if (event.buttons.isSecondaryPressed) {
-                                                        change.consume()
-                                                        // 保存鼠标位置（像素）
-                                                        menuOffsetPx = with(density) {
-                                                            DpOffset(
-                                                                change.position.x.toDp(),
-                                                                change.position.y.toDp(),
-                                                            )
+                        var menuExpanded by remember {
+                            mutableStateOf(false)
+                        }
+                        val density = LocalDensity.current
+                        val state by painter.state.collectAsState()
+                        when (val s = state) {
+                            is State.Success -> SubcomposeAsyncImageContent(
+                                modifier = Modifier
+                                    .runIf(currentPlatform is Platform.Desktop) {
+                                        pointerInput(Unit) {
+                                            awaitPointerEventScope {
+                                                while (true) {
+                                                    val event = awaitPointerEvent()
+                                                    if (event.type == PointerEventType.Press) {
+                                                        val change = event.changes.firstOrNull() ?: continue
+                                                        if (event.buttons.isSecondaryPressed) {
+                                                            change.consume()
+                                                            // 保存鼠标位置（像素）
+                                                            menuOffsetPx = with(density) {
+                                                                DpOffset(
+                                                                    change.position.x.toDp(),
+                                                                    change.position.y.toDp(),
+                                                                )
+                                                            }
+                                                            menuExpanded = true
                                                         }
-                                                        menuExpanded = true
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                }
-                                .combinedClickable(
-                                    onClick = {
-                                        startIndex = i
-                                        preview = true
-                                    },
-                                    // Long-press saves this page's original (GIF for ugoira) right away.
-                                    onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(illust, i) },
-                                ),
-                        )
+                                    .combinedClickable(
+                                        onClick = {
+                                            startIndex = i
+                                            preview = true
+                                        },
+                                        // Long-press saves this page's original (GIF for ugoira) right away.
+                                        onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(illust, i) },
+                                    ),
+                            )
 
-                        is State.Loading -> Box(
-                            modifier = Modifier.align(Alignment.Center),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator()
+                            is State.Loading -> Box(
+                                modifier = Modifier.align(Alignment.Center),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator()
+                            }
+
+                            is State.Error -> ErrorPage(
+                                modifier = Modifier.align(Alignment.Center),
+                                text = s.result.throwable.message ?: "Unknown Error",
+                                onClick = { model.load() },
+                            )
+
+                            else -> Unit
                         }
 
-                        is State.Error -> ErrorPage(
-                            modifier = Modifier.align(Alignment.Center),
-                            text = s.result.throwable.message ?: "Unknown Error",
-                            onClick = { model.load() },
-                        )
-
-                        else -> Unit
-                    }
-
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        offset = menuOffsetPx,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        val scope = rememberCoroutineScope()
-                        val snack = LocalSnackBarHost.current
-                        val ctx = LocalPlatformContext.current
-                        if (currentPlatform is Platform.Desktop) {
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            offset = menuOffsetPx,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            val scope = rememberCoroutineScope()
+                            val snack = LocalSnackBarHost.current
+                            val ctx = LocalPlatformContext.current
+                            if (currentPlatform is Platform.Desktop) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(stringResource(Res.string.copy_to_clipboard))
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Copy,
+                                            null,
+                                        )
+                                    },
+                                    onClick = {
+                                        scope.launch {
+                                            val bytes = ctx.readBytes(uri.toString())
+                                            if (bytes == null) {
+                                                snack.showSnackbar(getString(Res.string.file_was_downloading))
+                                            } else {
+                                                runCatching {
+                                                    copyImageToClipboard(bytes)
+                                                }.onSuccess {
+                                                    snack.showSnackbar(getString(Res.string.copy_to_clipboard_success))
+                                                }.onFailure {
+                                                    logger.w("copy image to clipboard failed", it)
+                                                    snack.showSnackbar(getString(Res.string.copy_to_clipboard_failed))
+                                                }
+                                            }
+                                            menuExpanded = false
+                                        }
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = {
-                                    Text(stringResource(Res.string.copy_to_clipboard))
+                                    Text(stringResource(Res.string.save))
                                 },
                                 leadingIcon = {
-                                    Icon(
-                                        imageVector = Copy,
-                                        null,
-                                    )
-                                },
-                                onClick = {
-                                    scope.launch {
-                                        val bytes = ctx.readBytes(uri.toString())
-                                        if (bytes == null) {
-                                            snack.showSnackbar(getString(Res.string.file_was_downloading))
-                                        } else {
-                                            runCatching {
-                                                copyImageToClipboard(bytes)
-                                            }.onSuccess {
-                                                snack.showSnackbar(getString(Res.string.copy_to_clipboard_success))
-                                            }.onFailure {
-                                                logger.w("copy image to clipboard failed", it)
-                                                snack.showSnackbar(getString(Res.string.copy_to_clipboard_failed))
-                                            }
-                                        }
-                                        menuExpanded = false
-                                    }
-                                },
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(Res.string.save))
-                            },
-                            leadingIcon = {
-                                Icon(Save, null)
-                            },
-                            onClick = {
-                                scope.launch {
-                                    val key = uri.toString()
-                                    val isGif = key.startsWith(UGOIRA_SCHEME)
-                                    val bytes = ctx.readBytes(key)
-                                    if (bytes == null) {
-                                        snack.showSnackbar(getString(Res.string.file_was_downloading))
-                                    } else {
-                                        val platformFile = FilePicker.openFileSaver(
-                                            suggestedName = Uuid.random().toHexString(),
-                                            extension = if (isGif) "gif" else "png",
-                                        )
-                                        platformFile?.buffer()?.use { buf -> buf.write(bytes) }
-                                    }
-                                    menuExpanded = false
-                                }
-                            },
-                        )
-                        if (currentPlatform is Platform.Android) {
-                            SettingsMenuLink(
-                                title = {
-                                    Text(stringResource(Res.string.share))
-                                },
-                                icon = {
-                                    Icon(Icons.Default.Share, null)
+                                    Icon(Save, null)
                                 },
                                 onClick = {
                                     scope.launch {
@@ -550,28 +531,57 @@ private fun IllustPreview(
                                         val isGif = key.startsWith(UGOIRA_SCHEME)
                                         val bytes = ctx.readBytes(key)
                                         if (bytes == null) {
-                                            getString(Res.string.file_was_downloading)
+                                            snack.showSnackbar(getString(Res.string.file_was_downloading))
                                         } else {
-                                            val source = Buffer().write(bytes)
-                                            useTempFile { tmp ->
-                                                tmp.sink().buffer().use { source.transfer(it) }
-                                                if (isGif) {
-                                                    shareFile(
-                                                        tmp,
-                                                        name = "${Uuid.random().toHexString()}.gif",
-                                                        mime = "image/gif",
-                                                    )
-                                                } else {
-                                                    shareFile(tmp, mime = "image/*")
+                                            val platformFile = FilePicker.openFileSaver(
+                                                suggestedName = Uuid.random().toHexString(),
+                                                extension = if (isGif) "gif" else "png",
+                                            )
+                                            platformFile?.buffer()?.use { buf -> buf.write(bytes) }
+                                        }
+                                        menuExpanded = false
+                                    }
+                                },
+                            )
+                            if (currentPlatform is Platform.Android) {
+                                SettingsMenuLink(
+                                    title = {
+                                        Text(stringResource(Res.string.share))
+                                    },
+                                    icon = {
+                                        Icon(Icons.Default.Share, null)
+                                    },
+                                    onClick = {
+                                        scope.launch {
+                                            val key = uri.toString()
+                                            val isGif = key.startsWith(UGOIRA_SCHEME)
+                                            val bytes = ctx.readBytes(key)
+                                            if (bytes == null) {
+                                                getString(Res.string.file_was_downloading)
+                                            } else {
+                                                val source = Buffer().write(bytes)
+                                                useTempFile { tmp ->
+                                                    tmp.sink().buffer().use { source.transfer(it) }
+                                                    if (isGif) {
+                                                        shareFile(
+                                                            tmp,
+                                                            name = "${Uuid.random().toHexString()}.gif",
+                                                            mime = "image/gif",
+                                                        )
+                                                    } else {
+                                                        shareFile(tmp, mime = "image/*")
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                    menuExpanded = false
-                                },
-                            )
+                                        menuExpanded = false
+                                    },
+                                )
+                            }
                         }
                     }
+                    // Text in the picture (manga bubbles and the like), read and translated by itself.
+                    AutoPictureText(uri.toString(), loaded, shownSize)
                 }
             }
             if (illust.contentImages.size > 3 && !expand) {

@@ -120,6 +120,16 @@ fun EnjoyerBrowsingSettings() {
         SwitchPref("Press Back twice to exit", "Off: one Back on the first screen exits", EnjoyerConfig.exitConfirm) {
             EnjoyerConfig.exitConfirm = it
         }
+        SwitchPref(
+            "Translate text in pictures by itself",
+            "Finds Japanese, Korean and Chinese text (manga bubbles and the like) and puts English boxes over it",
+            EnjoyerConfig.autoPictureText,
+        ) { EnjoyerConfig.autoPictureText = it }
+        SwitchPref(
+            "Show the English right away",
+            "Off: boxes start see-through; tap one to show its English",
+            EnjoyerConfig.pictureTextOpen,
+        ) { EnjoyerConfig.pictureTextOpen = it }
     }
 }
 
