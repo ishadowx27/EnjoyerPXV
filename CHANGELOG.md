@@ -2,6 +2,13 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.4.0-beta2
+
+**Text in pictures**
+- **Fixed:** reading text in pictures failed with "Attempt to invoke virtual method … getClass() on a null object reference". The release build was stripping out parts of the built-in text reader; they're now kept. This also fixes the phone's own translator, which failed for the same reason.
+- **Light yellow boxes:** every piece of text found in a post's pictures gets a see-through light yellow box. **Tap a box to translate it**; the English then covers that spot. Tap again to switch back to the original.
+- **No button needed:** the translate button is gone from the full-screen view. Text is found by itself in the post (no need to open a picture), and in the full-screen view too.
+
 ## v2.4.0-beta
 
 **Text in pictures, translated by itself**

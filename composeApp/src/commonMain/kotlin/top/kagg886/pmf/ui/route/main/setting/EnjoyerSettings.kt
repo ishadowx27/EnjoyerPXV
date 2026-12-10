@@ -122,12 +122,12 @@ fun EnjoyerBrowsingSettings() {
         }
         SwitchPref(
             "Translate text in pictures by itself",
-            "Finds Japanese, Korean and Chinese text (manga bubbles and the like) and puts English boxes over it",
+            "Finds Japanese, Korean and Chinese text (manga bubbles and the like) and puts a light yellow box over it",
             EnjoyerConfig.autoPictureText,
         ) { EnjoyerConfig.autoPictureText = it }
         SwitchPref(
             "Show the English right away",
-            "Off: boxes start see-through; tap one to show its English",
+            "Off: tap a yellow box to translate it",
             EnjoyerConfig.pictureTextOpen,
         ) { EnjoyerConfig.pictureTextOpen = it }
     }

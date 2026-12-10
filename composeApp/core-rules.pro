@@ -33,3 +33,14 @@
 -keepattributes LineNumberTable
 -allowaccessmodification
 -repackageclasses
+
+# Google ML Kit (text in pictures, language detection, on-phone translation).
+# ML Kit finds its parts by name at run time; without these rules the shrunk release build removes them and
+# reading fails with "Attempt to invoke virtual method ... getClass() on a null object reference".
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.internal.mlkit_**

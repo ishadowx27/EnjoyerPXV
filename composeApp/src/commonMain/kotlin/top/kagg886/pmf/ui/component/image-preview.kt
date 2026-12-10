@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -31,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,7 +84,6 @@ import top.kagg886.pmf.shareFile
 import top.kagg886.pmf.ui.component.icon.Copy
 import top.kagg886.pmf.ui.component.icon.Download
 import top.kagg886.pmf.ui.component.icon.Save
-import top.kagg886.pmf.util.TranslateIcon
 import top.kagg886.pmf.util.UGOIRA_SCHEME
 import top.kagg886.pmf.util.getString
 import top.kagg886.pmf.util.logger
@@ -111,8 +108,6 @@ fun ImagePreviewer(
     val ctx = LocalPlatformContext.current
     // The app's own snackbar sits behind this full-screen dialog, so the preview shows its own.
     val previewSnack = remember { SnackbarHostState() }
-    // Text found and translated in each page, kept while the gallery is open.
-    val translations = remember { mutableStateMapOf<Int, PictureTranslation>() }
     Box {
         HorizontalPager(
             state = pagerState,
@@ -326,7 +321,7 @@ fun ImagePreviewer(
                         }
                     }
                 }
-                PictureTextOverlay(translations[it] ?: auto, state.transformedContentBounds)
+                PictureTextOverlay(auto, state.transformedContentBounds)
             }
         }
 
@@ -369,52 +364,6 @@ fun ImagePreviewer(
                     enabled = pagerState.currentPage < data.size - 1,
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
-                }
-                // Translate: reads Japanese, Korean or Chinese text in the picture and puts boxes over it.
-                // Tapping again hides or shows the boxes.
-                Spacer(Modifier.width(5.dp))
-                val currentKey = data[pagerState.currentPage].toString()
-                val current = translations[pagerState.currentPage] ?: PictureTextCache.get(currentKey)
-                IconButton(
-                    onClick = {
-                        val page = pagerState.currentPage
-                        val found = translations[page] ?: PictureTextCache.get(data[page].toString())
-                        if (found?.boxes?.isNotEmpty() == true) {
-                            found.visible = !found.visible
-                        } else {
-                            scope.launch {
-                                val bytes = ctx.readBytes(data[page].toString())
-                                if (bytes == null) {
-                                    previewSnack.showSnackbar("The picture is still loading, try again in a moment")
-                                    return@launch
-                                }
-                                val translation = PictureTranslation().also { t -> translations[page] = t }
-                                launch { previewSnack.showSnackbar("Reading the text…") }
-                                val message = runCatching { translation.run(bytes) }
-                                    .getOrElse { e ->
-                                        translations.remove(page)
-                                        "Couldn't translate: ${e.message ?: "unknown error"}"
-                                    }
-                                previewSnack.currentSnackbarData?.dismiss()
-                                previewSnack.showSnackbar(message)
-                            }
-                        }
-                    },
-                    enabled = current?.reading != true,
-                ) {
-                    if (current?.reading == true) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(
-                            TranslateIcon,
-                            contentDescription = "Translate text in picture",
-                            tint = if (current?.boxes?.isNotEmpty() == true && current.visible) {
-                                Color(0xFF0096FF)
-                            } else {
-                                LocalContentColor.current
-                            },
-                        )
-                    }
                 }
                 if (onQuickSave != null) {
                     Spacer(Modifier.width(5.dp))

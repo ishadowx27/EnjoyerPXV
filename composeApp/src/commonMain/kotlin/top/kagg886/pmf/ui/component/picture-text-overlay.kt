@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.LocalPlatformContext
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -40,10 +42,35 @@ import top.kagg886.pmf.util.PictureTextBlock
 import top.kagg886.pmf.util.readPictureText
 import top.kagg886.pmf.util.translateToEnglish
 
-/** One box over a picture: the text found there, its English, and whether the English is showing. */
-class TranslatedBox(val block: PictureTextBlock, val english: String) {
-    // Shown in English straight away when "Show English right away" is on.
-    var open by mutableStateOf(EnjoyerConfig.pictureTextOpen)
+/**
+ * One box over a picture: the text found there. It's translated when you tap it (or straight away when
+ * "Show the English right away" is on); tapping again switches between the English and the original.
+ */
+class TranslatedBox(val block: PictureTextBlock) {
+    var english by mutableStateOf<String?>(null)
+    var open by mutableStateOf(false)
+    var translating by mutableStateOf(false)
+    var failed by mutableStateOf(false)
+
+    suspend fun tap() {
+        when {
+            english != null -> open = !open
+
+            translating -> Unit
+
+            else -> {
+                translating = true
+                failed = false
+                runCatching { translateToEnglish(block.text) }
+                    .onSuccess {
+                        english = it
+                        open = true
+                    }
+                    .onFailure { failed = true }
+                translating = false
+            }
+        }
+    }
 }
 
 private val readLock = Mutex()
@@ -95,46 +122,50 @@ class PictureTranslation {
     var boxes by mutableStateOf<List<TranslatedBox>?>(null)
     var visible by mutableStateOf(true)
 
-    /**
-     * Reads the picture's text and translates it. Returns a short message for the snackbar.
-     * All bubbles are translated in one request (fewer requests means fewer "too busy" answers);
-     * if the pieces don't come back one-to-one, each bubble is translated on its own.
-     */
+    /** Reads the picture's text and puts a box over each piece. Returns a short message. */
     suspend fun run(bytes: ByteArray): String {
         reading = true
         try {
             // One picture is read at a time; reading is heavy work for the phone.
             val blocks = readLock.withLock { readPictureText(bytes) }
-            if (blocks.isEmpty()) {
-                boxes = emptyList()
-                return "No Japanese, Korean or Chinese text found"
-            }
-            val joined = runCatching {
-                translateToEnglish(blocks.joinToString("\n\n") { it.text }).split(Regex("\\n\\s*\\n")).map { it.trim() }
-            }.getOrNull()
-            val english = if (joined != null && joined.size == blocks.size) {
-                joined
-            } else {
-                blocks.map { translateToEnglish(it.text) }
-            }
-            boxes = blocks.zip(english) { b, e -> TranslatedBox(b, e) }
+            boxes = blocks.map { TranslatedBox(it) }
             visible = true
-            return "Found ${blocks.size} text box${if (blocks.size == 1) "" else "es"}. Tap one to see the English"
+            if (blocks.isEmpty()) return "No Japanese, Korean or Chinese text found"
+            if (EnjoyerConfig.pictureTextOpen) translateAll()
+            return "Found ${blocks.size} text box${if (blocks.size == 1) "" else "es"}"
         } finally {
             reading = false
+        }
+    }
+
+    /** Translates every box in one request (fewer requests means fewer "too busy" answers). */
+    private suspend fun translateAll() {
+        val list = boxes ?: return
+        val joined = runCatching {
+            translateToEnglish(list.joinToString("\n\n") { it.block.text })
+                .split(Regex("\\n\\s*\\n"))
+                .map { it.trim() }
+        }.getOrNull()
+        if (joined != null && joined.size == list.size) {
+            list.zip(joined) { box, english ->
+                box.english = english
+                box.open = true
+            }
         }
     }
 }
 
 /**
  * Draws the boxes over the picture. [bounds] is where the picture is on screen right now (it follows zooming and
- * panning). Boxes are see-through outlines; tapping one covers it with the English, tapping again hides it.
+ * panning). Boxes are see-through light yellow; tap one to translate it and show the English, tap again for the
+ * original.
  */
 @Composable
 fun PictureTextOverlay(translation: PictureTranslation?, bounds: Rect) {
     val boxes = translation?.boxes ?: return
     if (!translation.visible || bounds.isEmpty) return
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
         for (box in boxes) {
             val b = box.block
@@ -143,22 +174,27 @@ fun PictureTextOverlay(translation: PictureTranslation?, bounds: Rect) {
             val width = ((b.right - b.left) * bounds.width).coerceAtLeast(1f)
             val height = ((b.bottom - b.top) * bounds.height).coerceAtLeast(1f)
             val shape = RoundedCornerShape(4.dp)
+            val showing = box.open && box.english != null
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
                     .size(with(density) { width.toDp() }, with(density) { height.toDp() })
-                    .background(if (box.open) Color.White.copy(alpha = 0.95f) else Color(0x220096FF), shape)
-                    .border(1.5.dp, if (box.open) Color(0xFF7B1FA2) else Color(0xCC0096FF), shape)
-                    .clickable { box.open = !box.open },
+                    .background(if (showing) Color(0xF5FFFDE7) else Color(0x55FFEB3B), shape)
+                    .border(1.dp, Color(0xCCF9A825), shape)
+                    .clickable { scope.launch { box.tap() } },
             ) {
-                if (box.open) {
-                    BasicText(
-                        box.english,
+                when {
+                    box.translating -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+
+                    showing -> BasicText(
+                        box.english.orEmpty(),
                         style = TextStyle(color = Color.Black, textAlign = TextAlign.Center),
                         autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = 18.sp),
                         modifier = Modifier.padding(2.dp),
                     )
+
+                    box.failed -> BasicText("!", style = TextStyle(color = Color(0xFFD32F2F)))
                 }
             }
         }
