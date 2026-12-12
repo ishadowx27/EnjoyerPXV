@@ -2,6 +2,24 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.5.0-beta
+
+**Hold a preview for its menu**
+- Holding a preview picture (Home, search, rankings, Liked, Space, People also liked) now opens a menu: **Open post**, **Open artist**, **Like** / **Remove like**, **Bookmark with tags** (public or private), **Block this post** and **Block this artist**.
+- **Accessibility:** opening a post from the menu helps anyone who finds precise tapping hard, and screen readers (TalkBack) announce previews as "Open post" with "More options" for the menu.
+- Holding a preview no longer saves it. **Hold to save** now works only on pictures inside a post and in the full-screen view.
+
+**Block posts**
+- **Block this post** hides it everywhere, right away, and it's never loaded again. **Block this artist** hides all of their posts.
+- Blocked posts are listed in **Settings → Blocking & filters**, each with an Unblock button.
+
+**Data saver**
+- New switch in **Settings → Browsing & gallery**. Pictures inside posts load at pixiv's smallest full size (about 540 px instead of 1200 px or the original), and small square previews in Space and People also liked use pixiv's small squares. This saves mobile data and memory.
+- The full-screen view and downloads still use the originals. With smaller pictures, text in pictures is harder to read automatically.
+
+**Documentation**
+- The README has a new "How to" section covering the hold menu, blocking, saving, Data saver and translating text in pictures.
+
 ## v2.4.0-beta2
 
 **Text in pictures**

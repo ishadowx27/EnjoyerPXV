@@ -32,6 +32,10 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var autoPictureText by boolean("auto_picture_text", true)
     var pictureTextOpen by boolean("picture_text_open", false)
 
+    // 2.5.0 beta
+    var dataSaver by boolean("data_saver", false)
+    var blockedPosts by string("blocked_posts", "")
+
     const val MARKER_NONE = 0
     const val MARKER_RIBBON = 1
     const val MARKER_FRAME = 2

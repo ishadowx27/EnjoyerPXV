@@ -32,6 +32,7 @@ import top.kagg886.pixko.module.user.UserLikePublicity
 import top.kagg886.pixko.module.user.followUser
 import top.kagg886.pixko.module.user.unFollowUser
 import top.kagg886.pmf.backend.AppConfig
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.database.AppDatabase
 import top.kagg886.pmf.backend.database.dao.BlackListItem
 import top.kagg886.pmf.backend.database.dao.BlackListType
@@ -109,6 +110,13 @@ class IllustDetailViewModel(private val illustId: Int) :
             }
 
             val options = buildList {
+                if (EnjoyerConfig.dataSaver) {
+                    // Data saver: the smallest full pictures pixiv offers (about 540 px); the full-screen view and
+                    // downloads still use the originals.
+                    add(IllustImagesType.MEDIUM)
+                    add(IllustImagesType.LARGE)
+                    return@buildList
+                }
                 if (AppConfig.showOriginalImage) {
                     add(IllustImagesType.ORIGIN)
                 }

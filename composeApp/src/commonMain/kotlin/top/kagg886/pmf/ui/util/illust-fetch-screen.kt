@@ -44,6 +44,7 @@ import top.kagg886.pmf.ui.component.ErrorPage
 import top.kagg886.pmf.ui.component.FavoriteButton
 import top.kagg886.pmf.ui.component.FavoriteState
 import top.kagg886.pmf.ui.component.Loading
+import top.kagg886.pmf.ui.component.PostActionsDialog
 import top.kagg886.pmf.ui.component.collapsable.v3.LocalConnectedStateKey
 import top.kagg886.pmf.ui.component.collapsable.v3.nestedScrollWorkaround
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
@@ -51,6 +52,7 @@ import top.kagg886.pmf.ui.component.icon.Download
 import top.kagg886.pmf.ui.component.icon.Robot
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
+import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.rememberQuickSave
 import top.kagg886.pmf.util.stringResource
 
@@ -119,6 +121,10 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                         key = { i -> data.peek(i)!!.id },
                     ) { i ->
                         val item = data[i]!!
+                        // A post blocked from its menu disappears right away.
+                        if (BlockList.hides(item)) return@items
+                        var actions by remember { mutableStateOf(false) }
+                        if (actions) PostActionsDialog(item) { actions = false }
                         Box(modifier = Modifier.padding(5.dp)) {
                             Card(
                                 modifier = Modifier
@@ -138,8 +144,10 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                                                 todos,
                                             )
                                         },
-                                        // Long-press saves the original straight away.
-                                        onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(item, null) },
+                                        // Holding a preview opens its menu (open, artist, like, bookmark, block).
+                                        onLongClick = { actions = true },
+                                        onClickLabel = "Open post",
+                                        onLongClickLabel = "More options",
                                     ),
                             ) {
                                 AsyncImage(

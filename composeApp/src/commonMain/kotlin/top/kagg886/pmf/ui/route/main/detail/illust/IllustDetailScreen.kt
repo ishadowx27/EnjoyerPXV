@@ -86,6 +86,7 @@ import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.*
 import top.kagg886.pmf.ui.component.AutoPictureText
 import top.kagg886.pmf.ui.component.HomeButton
+import top.kagg886.pmf.ui.component.PostActionsDialog
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
 import top.kagg886.pmf.ui.component.icon.Copy
 import top.kagg886.pmf.ui.component.icon.Download
@@ -93,6 +94,7 @@ import top.kagg886.pmf.ui.component.icon.Save
 import top.kagg886.pmf.ui.component.icon.View
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
+import top.kagg886.pmf.ui.component.thumbnail
 import top.kagg886.pmf.ui.route.main.download.DownloadScreenModel
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
 import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
@@ -1060,13 +1062,15 @@ private fun PeopleAlsoLiked(illust: Illust) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val ids = list.map { it.id }
+                var actionsFor by remember { mutableStateOf<Illust?>(null) }
+                actionsFor?.let { PostActionsDialog(it) { actionsFor = null } }
                 // A Refresh tile sits in the first free spot after the last picture (on a new row if the last is full).
                 val rows = list.chunked(3).let { if (it.last().size == 3) it + listOf(emptyList()) else it }
                 rows.forEachIndexed { rowIndex, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEachIndexed { col, work ->
                             AsyncImage(
-                                model = work.imageUrls.content,
+                                model = work.thumbnail(),
                                 contentDescription = work.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -1074,7 +1078,12 @@ private fun PeopleAlsoLiked(illust: Illust) {
                                     .aspectRatio(1f)
                                     .clip(RoundedCornerShape(6.dp))
                                     .ratingMarks(work, RoundedCornerShape(6.dp))
-                                    .clickable { stack += IllustDetailRoute(rowIndex * 3 + col, ids) },
+                                    .combinedClickable(
+                                        onClick = { stack += IllustDetailRoute(rowIndex * 3 + col, ids) },
+                                        onLongClick = { actionsFor = work },
+                                        onClickLabel = "Open post",
+                                        onLongClickLabel = "More options",
+                                    ),
                             )
                         }
                         if (rowIndex == rows.lastIndex) {

@@ -1,6 +1,7 @@
 package top.kagg886.pmf.ui.route.main.tagspace
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,8 @@ import top.kagg886.pmf.NavigationItem
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.composeWithAppBar
+import top.kagg886.pmf.ui.component.PostActionsDialog
+import top.kagg886.pmf.ui.component.thumbnail
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
 import top.kagg886.pmf.ui.util.ratingMarks
@@ -238,15 +241,22 @@ private fun SpaceSection(row: SpaceRow) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     itemsIndexed(list, key = { _, w -> w.id }) { index, work ->
+                        var actions by remember { mutableStateOf(false) }
+                        if (actions) PostActionsDialog(work) { actions = false }
                         AsyncImage(
-                            model = work.imageUrls.content,
+                            model = work.thumbnail(),
                             contentDescription = work.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(120.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .ratingMarks(work)
-                                .clickable { stack += IllustDetailRoute(index, ids) },
+                                .combinedClickable(
+                                    onClick = { stack += IllustDetailRoute(index, ids) },
+                                    onLongClick = { actions = true },
+                                    onClickLabel = "Open post",
+                                    onLongClickLabel = "More options",
+                                ),
                         )
                     }
                 }

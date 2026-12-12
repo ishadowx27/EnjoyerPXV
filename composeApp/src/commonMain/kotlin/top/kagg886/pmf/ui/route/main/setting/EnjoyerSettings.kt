@@ -121,6 +121,11 @@ fun EnjoyerBrowsingSettings() {
             EnjoyerConfig.exitConfirm = it
         }
         SwitchPref(
+            "Data saver",
+            "Smallest pictures in posts and previews to save data and memory; full screen and downloads stay original",
+            EnjoyerConfig.dataSaver,
+        ) { EnjoyerConfig.dataSaver = it }
+        SwitchPref(
             "Translate text in pictures by itself",
             "Finds Japanese, Korean and Chinese text (manga bubbles and the like) and puts a light yellow box over it",
             EnjoyerConfig.autoPictureText,
@@ -185,7 +190,7 @@ fun EnjoyerDownloadSettings() {
         ColorPref("Download arrow color", listOf("Theme" to 0L) + PALETTE, EnjoyerConfig.cardSaveButtonColor) {
             EnjoyerConfig.cardSaveButtonColor = it
         }
-        SwitchPref("Hold a picture to save it", "On cards, in the detail screen and in the gallery", EnjoyerConfig.longPressSave) {
+        SwitchPref("Hold a picture to save it", "Inside a post and in the full-screen view (holding a preview opens its menu)", EnjoyerConfig.longPressSave) {
             EnjoyerConfig.longPressSave = it
         }
     }
@@ -194,8 +199,9 @@ fun EnjoyerDownloadSettings() {
 /** Blocking: blocked tags and importing your pixiv mute list. */
 @Composable
 fun EnjoyerBlockingSettings() {
-    SettingsGroup(title = { Text("Blocked tags and users") }) {
+    SettingsGroup(title = { Text("Blocked tags, artists and posts") }) {
         BlockedTags()
+        BlockedPosts()
         SwitchPref(
             "Import my pixiv mute list",
             "Tags and users you muted on pixiv are added to the block list (once a day)",
@@ -360,6 +366,39 @@ private fun BlockedTags() {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(tag, modifier = Modifier.weight(1f))
                                 TextButton(onClick = { BlockList.unblockLater(tag) }) { Text("Unblock") }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        )
+    }
+}
+
+/** Posts blocked one by one from their hold menu, each with an Unblock button. */
+@Composable
+private fun BlockedPosts() {
+    var open by remember { mutableStateOf(false) }
+    val blocked = BlockList.posts.sortedDescending()
+    SettingsMenuLink(
+        title = { Text("Blocked posts") },
+        subtitle = { Text(if (blocked.isEmpty()) "None. Hold a preview > Block this post" else "${blocked.size} blocked. Tap to manage") },
+        onClick = { open = true },
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Blocked posts") },
+            text = {
+                if (blocked.isEmpty()) {
+                    Text("No blocked posts.")
+                } else {
+                    LazyColumn {
+                        items(blocked) { id ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Post $id", modifier = Modifier.weight(1f))
+                                TextButton(onClick = { BlockList.unblockPost(id) }) { Text("Unblock") }
                             }
                         }
                     }

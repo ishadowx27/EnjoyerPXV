@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import top.kagg886.pixko.module.illust.Illust
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.database.AppDatabase
 import top.kagg886.pmf.backend.database.dao.BlackListItem
 import top.kagg886.pmf.backend.database.dao.BlackListType
@@ -27,7 +28,34 @@ object BlockList : KoinComponent {
     var tags by mutableStateOf<Set<String>>(emptySet())
         private set
 
-    @Volatile private var authors: Set<String> = emptySet()
+    /** Blocked artist ids. */
+    var authors by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Posts you blocked one by one (hold a picture > Block this post); kept in Settings. */
+    var posts by mutableStateOf(
+        EnjoyerConfig.blockedPosts.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet(),
+    )
+        private set
+
+    fun isPostBlocked(id: Int) = id in posts
+
+    fun blockPost(id: Int) {
+        posts = posts + id
+        EnjoyerConfig.blockedPosts = posts.joinToString(",")
+    }
+
+    fun unblockPost(id: Int) {
+        posts = posts - id
+        EnjoyerConfig.blockedPosts = posts.joinToString(",")
+    }
+
+    fun blockAuthorLater(id: Int) {
+        if (id.toString() in authors) return
+        scope.launch {
+            database.blacklistDAO().insert(BlackListItem(type = BlackListType.AUTHOR_ID, payload = id.toString()))
+        }
+    }
 
     private var started = false
 
@@ -48,6 +76,7 @@ object BlockList : KoinComponent {
 
     /** True when the post must not be shown anywhere. */
     fun hides(illust: Illust): Boolean = illust.isR18G ||
+        illust.id in posts ||
         illust.user.id.toString() in authors ||
         illust.tags.any { it.name in tags }
 

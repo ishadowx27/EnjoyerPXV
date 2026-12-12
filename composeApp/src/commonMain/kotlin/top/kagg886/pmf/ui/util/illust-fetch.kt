@@ -32,6 +32,7 @@ import top.kagg886.pmf.backend.database.dao.BlackListType
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
+import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.logger
 
 abstract class IllustFetchViewModel :
@@ -75,7 +76,7 @@ abstract class IllustFetchViewModel :
 
     val data = merge(flowOf(Unit), signal).flatMapLatestScoped { scope, _ ->
         illustRouter.intercept(
-            source().cachedIn(scope).map { data -> data.filterNot { i -> i.isR18G || i.blockSuspend() } },
+            source().cachedIn(scope).map { data -> data.filterNot { i -> i.isR18G || BlockList.isPostBlocked(i.id) || i.blockSuspend() } },
         ).map { data -> data.filterNot { i -> i.block() } }
     }.map { data -> MutableIntSet().let { s -> data.filter { s.add(it.id) } } }.cachedIn(viewModelScope)
 

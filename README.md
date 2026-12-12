@@ -25,7 +25,7 @@
   </tr>
   <tr>
     <td><img src="docs/icons/download.png" width="72" alt=""/></td>
-    <td><b>Save originals by holding a picture</b><br/>Full-size originals in their real format (JPG or PNG), ugoira as GIF, saved to a folder you choose once.</td>
+    <td><b>Save originals by holding a picture</b><br/>Inside a post or in the full-screen view, hold a picture to save its full-size original in its real format (JPG or PNG), ugoira as GIF, to a folder you choose once. The Download button saves a whole gallery as a ZIP or a folder.</td>
   </tr>
   <tr>
     <td><img src="docs/icons/liked.png" width="72" alt=""/></td>
@@ -45,9 +45,34 @@
   </tr>
   <tr>
     <td><img src="docs/icons/search.png" width="72" alt=""/></td>
-    <td><b>Make it yours</b><br/>Settings → EnjoyerPXV controls button sizes, colors, placement, the Home mix, message length and more.</td>
+    <td><b>Hold a preview for more</b><br/>Hold any preview picture to open the post, open the artist, like it, bookmark it with tags (public or private), or block the post or the artist.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/icons/search.png" width="72" alt=""/></td>
+    <td><b>Data saver</b><br/>Loads the smallest pictures pixiv offers in posts and previews, to save mobile data and memory.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/icons/search.png" width="72" alt=""/></td>
+    <td><b>Make it yours</b><br/>Settings is split into clear categories: look and layout, browsing, Home and Space, downloads, blocking, permissions, updates and more.</td>
   </tr>
 </table>
+
+## How to
+
+**Hold a preview picture** (in Home, search, rankings, Liked, Space or "People also liked") to get its menu:
+
+- **Open post** and **Open artist**. Opening from the menu also helps anyone who finds precise tapping hard; screen readers (TalkBack) offer the same menu as "More options".
+- **Like** (or **Remove like**), and **Bookmark with tags**, where you pick tags and public or private.
+- **Block this post**: it's hidden everywhere and never loaded again.
+- **Block this artist**: all their posts are hidden everywhere.
+
+Unblock posts, artists and tags in **Settings → Blocking & filters**.
+
+**Hold a picture inside a post** (or in the full-screen view) to save its original. Holding a *preview* opens the menu above instead.
+
+**Data saver** (**Settings → Browsing & gallery**): pictures in posts load at pixiv's smallest full size (about 540 px) and small previews as small squares, using less mobile data and memory. The full-screen view and downloads still use the originals. Text in small pictures is harder to read, so the automatic translation of text in pictures may find less with Data saver on.
+
+**Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Tap a box to translate it, and tap again for the original.
 
 ## Install
 
