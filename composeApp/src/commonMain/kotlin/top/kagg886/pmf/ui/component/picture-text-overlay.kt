@@ -226,31 +226,18 @@ class AreaSelection {
 }
 
 /**
- * Hold, then slide: draws a selection box. Before the hold is recognized, taps, scrolling and swiping work as
- * usual; once it is, the finger only draws the box until it's lifted, then [onDone] gets the box.
+ * After the Select text button is tapped, the next drag draws a selection box (nothing scrolls meanwhile), and
+ * [onDone] gets the box when the finger is lifted. Otherwise touches work as usual.
  */
 fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (Rect) -> Unit): Modifier = pointerInput(selection) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val start = down.position
-        val armed = selection.armed
-        // Armed by the Select text button: take the touch right away so nothing scrolls.
-        if (armed) down.consume()
-        // Otherwise wait for a still hold; moving, lifting or a second finger means it's something else.
-        val stillHeld = armed || withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                val change = event.changes.firstOrNull { it.id == down.id }
-                if (change == null || !change.pressed || event.changes.size > 1) return@withTimeoutOrNull false
-                if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
-                    return@withTimeoutOrNull false
-                }
-            }
-            @Suppress("UNREACHABLE_CODE")
-            false
-        } == null
-        if (!stillHeld) return@awaitEachGesture
-        if (!armed) onStart()
+        // Only after tapping the Select text button: holding a picture saves it instead.
+        if (!selection.armed) return@awaitEachGesture
+        // Take the touch right away so nothing scrolls while the box is drawn.
+        down.consume()
+        onStart()
         var end = start
         selection.rect = Rect(start, start)
         while (true) {

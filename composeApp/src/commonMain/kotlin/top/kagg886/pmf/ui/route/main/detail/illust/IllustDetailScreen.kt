@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -419,7 +418,7 @@ private fun IllustPreview(
                 var ratio by remember { mutableStateOf(illust.width.toFloat() / illust.height) }
                 var loaded by remember { mutableStateOf(false) }
                 var shownSize by remember { mutableStateOf(IntSize.Zero) }
-                // Hold the picture, then slide a finger to draw a box around text: it's read and translated.
+                // Tap Select text, then drag a box around text: it's read and translated.
                 val selection = remember { AreaSelection() }
                 val haptic = LocalHapticFeedback.current
                 val pictureKey = uri.toString()
@@ -489,6 +488,8 @@ private fun IllustPreview(
                                             startIndex = i
                                             preview = true
                                         },
+                                        // Holding saves this page's original (GIF for ugoira) right away.
+                                        onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(illust, i) },
                                     ),
                             )
 
@@ -612,22 +613,13 @@ private fun IllustPreview(
                     // Text in the picture (manga bubbles and the like), read and translated by itself.
                     AutoPictureText(pictureKey, loaded, shownSize)
                     AreaSelectionFrame(selection)
-                    // Select text (tap, then drag a box) and Download (this picture's original, GIF for ugoira).
-                    // Their corner is set in Settings > Downloads.
+                    // Select text: tap it, then drag a box around text to read and translate it.
+                    // Its corner is set in Settings > Translation.
                     if (loaded) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .align(cornerAlignment(EnjoyerConfig.postSaveButtonCorner))
-                                .padding(6.dp),
-                        ) {
-                            SelectTextButton(selection)
-                            if (EnjoyerConfig.postSaveButton) {
-                                FilledTonalIconButton(onClick = { quickSave(illust, i) }) {
-                                    Icon(Download, contentDescription = "Download this picture")
-                                }
-                            }
-                        }
+                        SelectTextButton(
+                            selection,
+                            Modifier.align(cornerAlignment(EnjoyerConfig.postSaveButtonCorner)).padding(6.dp),
+                        )
                     }
                 }
             }

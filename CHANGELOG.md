@@ -2,6 +2,30 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.5.1
+
+The finished 2.5 release: everything from the 2.5.0 betas, with saving back to holding a picture.
+
+**Hold a preview for its menu**
+- Holding a preview picture opens a menu: Open post, Open artist, Like / Remove like, Bookmark with tags (public or private), Block this post, Block this artist. Screen readers announce previews as "Open post" with "More options" for this menu.
+- **Block posts:** a blocked post is hidden everywhere and never loaded again; manage them in Settings → Blocking & filters.
+
+**Saving**
+- **Hold a picture inside a post** (or in the full-screen view) to save its original, as before. The download button on pictures from the 2.5.0 betas is gone.
+
+**Choose which ratings you see**
+- Three color buttons at the top of every list of posts: green Safe, yellow Sexy, red R-18. Tap to hide or show those posts everywhere.
+
+**Text in pictures**
+- **Speech bubbles:** each bubble's text is read together as one sentence, columns right to left, without furigana.
+- **Select text button** (dashed square) on each picture in a post and in the full-screen bottom bar: tap it, then drag a box around any text to read and translate it. Its corner is set in Settings → Translation.
+
+**Translation**
+- **New Settings → Translation:** choose Automatic, Google, Yandex, Lingva, MyMemory, DeepL or Gemini AI. DeepL and Gemini use a free API key of your own; with a key added, Automatic uses it first.
+
+**Data saver**
+- Smallest pictures in posts and small previews, to save mobile data and memory. The full-screen view and downloads stay original.
+
 ## v2.5.0-beta3
 
 **Choose which ratings you see**

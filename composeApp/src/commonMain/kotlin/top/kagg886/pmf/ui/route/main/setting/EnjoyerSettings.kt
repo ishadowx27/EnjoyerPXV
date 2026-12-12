@@ -188,20 +188,10 @@ fun EnjoyerDownloadSettings() {
             EnjoyerConfig.cardSaveButtonColor = it
         }
         SwitchPref(
-            "Download button on pictures in a post",
-            "Saves that picture's original (GIF for ugoira)",
-            EnjoyerConfig.postSaveButton,
-        ) { EnjoyerConfig.postSaveButton = it }
-        ChoicePref(
-            "Download button corner",
-            listOf(
-                "Bottom right" to EnjoyerConfig.CORNER_BOTTOM_END,
-                "Bottom left" to EnjoyerConfig.CORNER_BOTTOM_START,
-                "Top right" to EnjoyerConfig.CORNER_TOP_END,
-                "Top left" to EnjoyerConfig.CORNER_TOP_START,
-            ),
-            EnjoyerConfig.postSaveButtonCorner,
-        ) { EnjoyerConfig.postSaveButtonCorner = it }
+            "Hold a picture to save it",
+            "Inside a post and in the full-screen view (holding a preview opens its menu)",
+            EnjoyerConfig.longPressSave,
+        ) { EnjoyerConfig.longPressSave = it }
     }
 }
 
@@ -467,9 +457,19 @@ fun TranslationSettings() {
             "Off: tap a yellow box to translate it",
             EnjoyerConfig.pictureTextOpen,
         ) { EnjoyerConfig.pictureTextOpen = it }
+        ChoicePref(
+            "Select text button corner",
+            listOf(
+                "Bottom right" to EnjoyerConfig.CORNER_BOTTOM_END,
+                "Bottom left" to EnjoyerConfig.CORNER_BOTTOM_START,
+                "Top right" to EnjoyerConfig.CORNER_TOP_END,
+                "Top left" to EnjoyerConfig.CORNER_TOP_START,
+            ),
+            EnjoyerConfig.postSaveButtonCorner,
+        ) { EnjoyerConfig.postSaveButtonCorner = it }
         Text(
-            "Tip: hold a picture, then slide your finger to draw a box around any text; it's read and translated " +
-                "when you let go.",
+            "Tip: tap the Select text button (dashed square) on a picture, then drag a box around any text; it's " +
+                "read and translated when you let go.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )

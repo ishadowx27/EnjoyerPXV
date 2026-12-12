@@ -25,7 +25,7 @@
   </tr>
   <tr>
     <td><img src="docs/icons/download.png" width="72" alt=""/></td>
-    <td><b>Save originals in one tap</b><br/>Each picture in a post has a download button (pick its corner in Settings) that saves the full-size original in its real format (JPG or PNG), ugoira as GIF, to a folder you choose once. The Download button saves a whole gallery as a ZIP or a folder.</td>
+    <td><b>Save originals by holding a picture</b><br/>Inside a post or in the full-screen view, hold a picture to save its full-size original in its real format (JPG or PNG), ugoira as GIF, to a folder you choose once. The Download button saves a whole gallery as a ZIP or a folder.</td>
   </tr>
   <tr>
     <td><img src="docs/icons/liked.png" width="72" alt=""/></td>
@@ -68,13 +68,13 @@
 
 Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
-**Save a picture from a post**: tap the download button on the picture (choose its corner in **Settings → Downloads**). It saves the original (GIF for ugoira).
+**Save a picture from a post**: hold the picture (in the post or the full-screen view). It saves the original (GIF for ugoira). Holding a *preview* opens the menu above instead.
 
 **Data saver** (**Settings → Browsing & gallery**): pictures in posts load at pixiv's smallest full size (about 540 px) and small previews as small squares, using less mobile data and memory. The full-screen view and downloads still use the originals. Text in small pictures is harder to read, so the automatic translation of text in pictures may find less with Data saver on.
 
 **Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Speech bubbles are recognized as bubbles, so each bubble's text is translated as one sentence, read in manga order, without the tiny furigana reading hints. Tap a box to translate it, and tap again for the original.
 
-**Draw your own box**: tap the **Select text** button (the dashed square) on a picture in a post, or in the full-screen view's bottom bar, then drag a box around any text. When you let go, the text in the box is read and translated, and the English appears in that box. You can also hold a picture until the phone buzzes and then slide your finger.
+**Draw your own box**: tap the **Select text** button (the dashed square) on a picture in a post, or in the full-screen view's bottom bar, then drag a box around any text. When you let go, the text in the box is read and translated, and the English appears in that box. Choose the button's corner in **Settings → Translation**.
 
 **Choose which ratings you see**: every list of posts (Home, search, rankings, Liked, Following, similar posts, artists, history, Space, People also liked) starts with three color buttons: green **Safe**, yellow **Sexy**, red **R-18**. Tap one to hide or show those posts everywhere; at least one stays on. Your choice is remembered.
 

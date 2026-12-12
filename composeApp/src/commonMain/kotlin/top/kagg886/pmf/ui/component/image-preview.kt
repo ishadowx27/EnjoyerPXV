@@ -258,8 +258,7 @@ fun ImagePreviewer(
                 val focus = if (tall) Offset(viewport.width / 2f, 0f) else Offset(viewport.width / 2f, viewport.height / 2f)
                 state.zoomTo(zoomFactor = fill, centroid = focus, animationSpec = snap())
             }
-            // Hold the picture, then slide a finger to draw a box around text: it's read and translated.
-            // (The Select text button in the bottom bar does the same without holding.)
+            // After the Select text button in the bottom bar, a drag draws a box around text to translate it.
             val selection = remember(it) { selections.getOrPut(it) { AreaSelection() } }
             val haptic = LocalHapticFeedback.current
             val pageScope = rememberCoroutineScope()
@@ -308,6 +307,15 @@ fun ImagePreviewer(
                             onClick = { offset ->
                                 // A tap anywhere closes the gallery, on the picture too (can be turned off in Settings).
                                 if (EnjoyerConfig.galleryTapToClose || offset !in state.transformedContentBounds) onDismiss()
+                            },
+                            onLongClick = { offset ->
+                                if (offset in state.transformedContentBounds) {
+                                    if (onQuickSave != null && EnjoyerConfig.longPressSave) {
+                                        onQuickSave(pagerState.currentPage, previewSnack)
+                                    } else {
+                                        showBottomDialog = true
+                                    }
+                                }
                             },
                         ),
                 )
