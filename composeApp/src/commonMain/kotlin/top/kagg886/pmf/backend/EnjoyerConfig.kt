@@ -36,6 +36,17 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var dataSaver by boolean("data_saver", false)
     var blockedPosts by string("blocked_posts", "")
 
+    // 2.5.0 beta 2: translation
+    var translateService by string("translate_service", "auto")
+    var deeplKey by string("deepl_key", "")
+    var geminiKey by string("gemini_key", "")
+    var geminiModel by string("gemini_model", "gemini-2.5-flash")
+    var usePhoneTranslator by boolean("use_phone_translator", true)
+
+    // Download button on the pictures inside a post (replaces hold-to-save there).
+    var postSaveButton by boolean("post_save_button", true)
+    var postSaveButtonCorner by int("post_save_button_corner", CORNER_BOTTOM_END)
+
     const val MARKER_NONE = 0
     const val MARKER_RIBBON = 1
     const val MARKER_FRAME = 2

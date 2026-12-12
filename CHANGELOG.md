@@ -2,6 +2,27 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.5.0-beta2
+
+**Speech bubbles, read properly**
+- **Bubble finder:** the reader now looks for speech bubbles, the white areas closed in by an outline, and keeps all the text of one bubble together as one sentence. Text outside bubbles is grouped by closeness, as before.
+- **Manga order:** vertical columns are read right to left, each top to bottom.
+- **No furigana:** the tiny reading hints printed beside kanji are left out, so they don't garble the sentence.
+- **More room:** each bubble's box covers the bubble's inside, so the English has room to show.
+
+**Draw your own box**
+- Hold a picture in a post or the full-screen view until the phone buzzes, then slide your finger to draw a box around any text. When you let go, the text inside is read and translated, and the English appears in that box.
+- Before the hold is recognized, tapping, scrolling and swiping work as usual.
+
+**Download button instead of holding**
+- Each picture in a post now has a **download button** that saves its original (GIF for ugoira). Pick its corner in **Settings → Downloads**: bottom right (default), bottom left, top right or top left.
+- Holding a picture no longer saves it; holding now draws a box (see above).
+
+**New Settings → Translation**
+- **Translate with:** Automatic, Google, Yandex, Lingva, MyMemory, DeepL or Gemini AI. Your choice is tried first; if it fails or is busy, the others are tried in turn.
+- **Gemini AI** and **DeepL** use a free API key of your own (from aistudio.google.com or deepl.com). With a key added, Automatic uses it first. Gemini handles manga dialogue and slang best.
+- The text-in-pictures switches moved here, along with a switch for the phone's own translator.
+
 ## v2.5.0-beta
 
 **Hold a preview for its menu**

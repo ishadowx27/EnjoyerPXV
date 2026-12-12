@@ -5,9 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +19,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.alorma.compose.settings.ui.SettingsSlider
@@ -39,6 +45,7 @@ import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.pixiv.PixivMuteSync
 import top.kagg886.pmf.ui.component.settings.SettingsGroup
 import top.kagg886.pmf.util.BlockList
+import top.kagg886.pmf.util.translationServices
 
 /** Look & layout: button colors and sizes, safety frames, left-handed layout. */
 @Composable
@@ -125,16 +132,6 @@ fun EnjoyerBrowsingSettings() {
             "Smallest pictures in posts and previews to save data and memory; full screen and downloads stay original",
             EnjoyerConfig.dataSaver,
         ) { EnjoyerConfig.dataSaver = it }
-        SwitchPref(
-            "Translate text in pictures by itself",
-            "Finds Japanese, Korean and Chinese text (manga bubbles and the like) and puts a light yellow box over it",
-            EnjoyerConfig.autoPictureText,
-        ) { EnjoyerConfig.autoPictureText = it }
-        SwitchPref(
-            "Show the English right away",
-            "Off: tap a yellow box to translate it",
-            EnjoyerConfig.pictureTextOpen,
-        ) { EnjoyerConfig.pictureTextOpen = it }
     }
 }
 
@@ -190,9 +187,21 @@ fun EnjoyerDownloadSettings() {
         ColorPref("Download arrow color", listOf("Theme" to 0L) + PALETTE, EnjoyerConfig.cardSaveButtonColor) {
             EnjoyerConfig.cardSaveButtonColor = it
         }
-        SwitchPref("Hold a picture to save it", "Inside a post and in the full-screen view (holding a preview opens its menu)", EnjoyerConfig.longPressSave) {
-            EnjoyerConfig.longPressSave = it
-        }
+        SwitchPref(
+            "Download button on pictures in a post",
+            "Saves that picture's original (GIF for ugoira)",
+            EnjoyerConfig.postSaveButton,
+        ) { EnjoyerConfig.postSaveButton = it }
+        ChoicePref(
+            "Download button corner",
+            listOf(
+                "Bottom right" to EnjoyerConfig.CORNER_BOTTOM_END,
+                "Bottom left" to EnjoyerConfig.CORNER_BOTTOM_START,
+                "Top right" to EnjoyerConfig.CORNER_TOP_END,
+                "Top left" to EnjoyerConfig.CORNER_TOP_START,
+            ),
+            EnjoyerConfig.postSaveButtonCorner,
+        ) { EnjoyerConfig.postSaveButtonCorner = it }
     }
 }
 
@@ -405,6 +414,147 @@ private fun BlockedPosts() {
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        )
+    }
+}
+
+/** Settings > Translation: which service translates, API keys, and text in pictures. */
+@Composable
+fun TranslationSettings() {
+    SettingsGroup(title = { Text("Translation service") }) {
+        ChoicePrefText(
+            "Translate with",
+            translationServices,
+            EnjoyerConfig.translateService,
+        ) { EnjoyerConfig.translateService = it }
+        Text(
+            "Your choice is tried first; if it fails or is busy, the others are tried in turn. " +
+                "Automatic uses an AI or DeepL key when you've added one, otherwise the free services.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        TextPref(
+            "Gemini AI API key",
+            "Free from aistudio.google.com (API keys). Best with manga dialogue and slang",
+            EnjoyerConfig.geminiKey,
+            secret = true,
+        ) { EnjoyerConfig.geminiKey = it }
+        TextPref(
+            "Gemini AI model",
+            "Leave as is unless Google retires it",
+            EnjoyerConfig.geminiModel,
+        ) { EnjoyerConfig.geminiModel = it }
+        TextPref(
+            "DeepL API key",
+            "Free from deepl.com (DeepL API Free, 500,000 characters a month)",
+            EnjoyerConfig.deeplKey,
+            secret = true,
+        ) { EnjoyerConfig.deeplKey = it }
+        SwitchPref(
+            "Use the phone's own translator as a last resort",
+            "Works offline after a one-time language download",
+            EnjoyerConfig.usePhoneTranslator,
+        ) { EnjoyerConfig.usePhoneTranslator = it }
+    }
+    SettingsGroup(title = { Text("Text in pictures") }) {
+        SwitchPref(
+            "Find text in pictures by itself",
+            "Puts a light yellow box over Japanese, Korean and Chinese text (manga bubbles and the like)",
+            EnjoyerConfig.autoPictureText,
+        ) { EnjoyerConfig.autoPictureText = it }
+        SwitchPref(
+            "Show the English right away",
+            "Off: tap a yellow box to translate it",
+            EnjoyerConfig.pictureTextOpen,
+        ) { EnjoyerConfig.pictureTextOpen = it }
+        Text(
+            "Tip: hold a picture, then slide your finger to draw a box around any text; it's read and translated " +
+                "when you let go.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** A choice between named options stored as text. */
+@Composable
+private fun ChoicePrefText(title: String, options: List<Pair<String, String>>, value: String, onChange: (String) -> Unit) {
+    var current by remember { mutableStateOf(value) }
+    var open by remember { mutableStateOf(false) }
+    SettingsMenuLink(
+        title = { Text(title) },
+        subtitle = { Text(options.firstOrNull { it.first == current }?.second ?: current) },
+        onClick = { open = true },
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                Column {
+                    for ((id, label) in options) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                current = id
+                                onChange(id)
+                                open = false
+                            }.padding(vertical = 4.dp),
+                        ) {
+                            RadioButton(selected = current == id, onClick = null)
+                            Text(label, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        )
+    }
+}
+
+/** A text setting edited in a pop-up; [secret] hides it like a password. */
+@Composable
+private fun TextPref(title: String, hint: String, value: String, secret: Boolean = false, onChange: (String) -> Unit) {
+    var current by remember { mutableStateOf(value) }
+    var open by remember { mutableStateOf(false) }
+    SettingsMenuLink(
+        title = { Text(title) },
+        subtitle = {
+            Text(
+                when {
+                    current.isBlank() -> hint
+                    secret -> "Added (…${current.takeLast(4)})"
+                    else -> current
+                },
+            )
+        },
+        onClick = { open = true },
+    )
+    if (open) {
+        var draft by remember { mutableStateOf(current) }
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                Column {
+                    Text(hint, style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        singleLine = true,
+                        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    current = draft.trim()
+                    onChange(current)
+                    open = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
         )
     }
 }

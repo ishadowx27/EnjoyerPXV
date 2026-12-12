@@ -40,10 +40,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -254,7 +256,22 @@ fun ImagePreviewer(
                 val focus = if (tall) Offset(viewport.width / 2f, 0f) else Offset(viewport.width / 2f, viewport.height / 2f)
                 state.zoomTo(zoomFactor = fill, centroid = focus, animationSpec = snap())
             }
-            Box(Modifier.fillMaxSize()) {
+            // Hold the picture, then slide a finger to draw a box around text: it's read and translated.
+            val selection = remember { AreaSelection() }
+            val haptic = LocalHapticFeedback.current
+            val pageScope = rememberCoroutineScope()
+            Box(
+                Modifier.fillMaxSize().selectArea(
+                    selection,
+                    onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    onDone = { area ->
+                        pageScope.launch {
+                            val message = translateDrawnArea(ctx, data[it].toString(), area, state.transformedContentBounds)
+                            previewSnack.showSnackbar(message)
+                        }
+                    },
+                ),
+            ) {
                 AsyncImage(
                     model = request,
                     contentDescription = null,
@@ -289,15 +306,6 @@ fun ImagePreviewer(
                                 // A tap anywhere closes the gallery, on the picture too (can be turned off in Settings).
                                 if (EnjoyerConfig.galleryTapToClose || offset !in state.transformedContentBounds) onDismiss()
                             },
-                            onLongClick = { offset ->
-                                if (offset in state.transformedContentBounds) {
-                                    if (onQuickSave != null && EnjoyerConfig.longPressSave) {
-                                        onQuickSave(pagerState.currentPage, previewSnack)
-                                    } else {
-                                        showBottomDialog = true
-                                    }
-                                }
-                            },
                         ),
                 )
                 // Boxes over text found by Translate; they follow zooming and panning.
@@ -322,6 +330,7 @@ fun ImagePreviewer(
                     }
                 }
                 PictureTextOverlay(auto, state.transformedContentBounds)
+                AreaSelectionFrame(selection)
             }
         }
 

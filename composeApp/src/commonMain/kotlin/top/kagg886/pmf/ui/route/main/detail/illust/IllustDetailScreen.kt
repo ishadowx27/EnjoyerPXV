@@ -24,14 +24,17 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -84,6 +88,8 @@ import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.useTempFile
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.*
+import top.kagg886.pmf.ui.component.AreaSelection
+import top.kagg886.pmf.ui.component.AreaSelectionFrame
 import top.kagg886.pmf.ui.component.AutoPictureText
 import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.PostActionsDialog
@@ -94,7 +100,9 @@ import top.kagg886.pmf.ui.component.icon.Save
 import top.kagg886.pmf.ui.component.icon.View
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
+import top.kagg886.pmf.ui.component.selectArea
 import top.kagg886.pmf.ui.component.thumbnail
+import top.kagg886.pmf.ui.component.translateDrawnArea
 import top.kagg886.pmf.ui.route.main.download.DownloadScreenModel
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
 import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
@@ -408,7 +416,25 @@ private fun IllustPreview(
                 var ratio by remember { mutableStateOf(illust.width.toFloat() / illust.height) }
                 var loaded by remember { mutableStateOf(false) }
                 var shownSize by remember { mutableStateOf(IntSize.Zero) }
-                Box(Modifier.fillMaxWidth().onSizeChanged { shownSize = it }) {
+                // Hold the picture, then slide a finger to draw a box around text: it's read and translated.
+                val selection = remember { AreaSelection() }
+                val haptic = LocalHapticFeedback.current
+                val pictureKey = uri.toString()
+                val pictureScope = rememberCoroutineScope()
+                val pictureSnack = LocalSnackBarHost.current
+                val pictureCtx = LocalPlatformContext.current
+                Box(
+                    Modifier.fillMaxWidth().onSizeChanged { shownSize = it }.selectArea(
+                        selection,
+                        onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onDone = { area ->
+                            pictureScope.launch {
+                                val bounds = Rect(0f, 0f, shownSize.width.toFloat(), shownSize.height.toFloat())
+                                pictureSnack.showSnackbar(translateDrawnArea(pictureCtx, pictureKey, area, bounds))
+                            }
+                        },
+                    ),
+                ) {
                     SubcomposeAsyncImage(
                         model = uri,
                         modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
@@ -460,8 +486,6 @@ private fun IllustPreview(
                                             startIndex = i
                                             preview = true
                                         },
-                                        // Long-press saves this page's original (GIF for ugoira) right away.
-                                        onLongClick = { if (EnjoyerConfig.longPressSave) quickSave(illust, i) },
                                     ),
                             )
 
@@ -583,7 +607,19 @@ private fun IllustPreview(
                         }
                     }
                     // Text in the picture (manga bubbles and the like), read and translated by itself.
-                    AutoPictureText(uri.toString(), loaded, shownSize)
+                    AutoPictureText(pictureKey, loaded, shownSize)
+                    AreaSelectionFrame(selection)
+                    // Download button for this picture's original (GIF for ugoira); its corner is in Settings.
+                    if (EnjoyerConfig.postSaveButton && loaded) {
+                        FilledTonalIconButton(
+                            onClick = { quickSave(illust, i) },
+                            modifier = Modifier
+                                .align(cornerAlignment(EnjoyerConfig.postSaveButtonCorner))
+                                .padding(6.dp),
+                        ) {
+                            Icon(Download, contentDescription = "Download this picture")
+                        }
+                    }
                 }
             }
             if (illust.contentImages.size > 3 && !expand) {
@@ -1129,4 +1165,12 @@ private object AlsoLikedMemory {
         // Keep memory small: only the 30 most recently used posts.
         while (entries.size > 30) entries.remove(entries.keys.first())
     }
+}
+
+/** Where a corner setting puts a button. */
+fun cornerAlignment(corner: Int): Alignment = when (corner) {
+    EnjoyerConfig.CORNER_BOTTOM_START -> Alignment.BottomStart
+    EnjoyerConfig.CORNER_TOP_START -> Alignment.TopStart
+    EnjoyerConfig.CORNER_TOP_END -> Alignment.TopEnd
+    else -> Alignment.BottomEnd
 }

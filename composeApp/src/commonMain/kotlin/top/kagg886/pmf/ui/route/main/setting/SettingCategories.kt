@@ -48,6 +48,7 @@ import top.kagg886.pmf.ui.component.icon.ViewOff
 import top.kagg886.pmf.ui.component.settings.SettingsGroup
 import top.kagg886.pmf.ui.route.main.about.AboutRoute
 import top.kagg886.pmf.util.QuickSave
+import top.kagg886.pmf.util.TranslateIcon
 import top.kagg886.pmf.util.canInstallUpdates
 import top.kagg886.pmf.util.openInstallPermissionSettings
 
@@ -90,6 +91,9 @@ enum class SettingCategory(
     }),
     PERMISSIONS("Permissions", "What EnjoyerPXV may do on your phone", Icons.Default.Lock, {
         PermissionsSettings()
+    }),
+    TRANSLATION("Translation", "Translation services, AI and DeepL keys, text in pictures", TranslateIcon, {
+        TranslationSettings()
     }),
     UPDATES("Updates", "Checking for and installing new versions", UpdateIcon, {
         UpdateSettings()

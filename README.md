@@ -25,7 +25,7 @@
   </tr>
   <tr>
     <td><img src="docs/icons/download.png" width="72" alt=""/></td>
-    <td><b>Save originals by holding a picture</b><br/>Inside a post or in the full-screen view, hold a picture to save its full-size original in its real format (JPG or PNG), ugoira as GIF, to a folder you choose once. The Download button saves a whole gallery as a ZIP or a folder.</td>
+    <td><b>Save originals in one tap</b><br/>Each picture in a post has a download button (pick its corner in Settings) that saves the full-size original in its real format (JPG or PNG), ugoira as GIF, to a folder you choose once. The Download button saves a whole gallery as a ZIP or a folder.</td>
   </tr>
   <tr>
     <td><img src="docs/icons/liked.png" width="72" alt=""/></td>
@@ -68,11 +68,20 @@
 
 Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
-**Hold a picture inside a post** (or in the full-screen view) to save its original. Holding a *preview* opens the menu above instead.
+**Save a picture from a post**: tap the download button on the picture (choose its corner in **Settings → Downloads**). It saves the original (GIF for ugoira).
 
 **Data saver** (**Settings → Browsing & gallery**): pictures in posts load at pixiv's smallest full size (about 540 px) and small previews as small squares, using less mobile data and memory. The full-screen view and downloads still use the originals. Text in small pictures is harder to read, so the automatic translation of text in pictures may find less with Data saver on.
 
-**Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Tap a box to translate it, and tap again for the original.
+**Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Speech bubbles are recognized as bubbles, so each bubble's text is translated as one sentence, read in manga order, without the tiny furigana reading hints. Tap a box to translate it, and tap again for the original.
+
+**Draw your own box**: hold a picture (in a post or the full-screen view) until the phone buzzes, then slide your finger to draw a box around any text. When you let go, the text in the box is read and translated, and the English appears in that box.
+
+**Translation services** (**Settings → Translation**): choose which service translates first: Automatic, Google, Yandex, Lingva, MyMemory, DeepL or Gemini AI. If it fails or is busy, the others are tried in turn. DeepL and Gemini need a free API key of your own:
+
+- **Gemini AI** (best with manga dialogue and slang): get a free key at aistudio.google.com → *Get API key*, then paste it into *Gemini AI API key*.
+- **DeepL**: sign up for *DeepL API Free* at deepl.com (500,000 characters a month), then paste the key into *DeepL API key*.
+
+With a key added, *Automatic* uses it first. Keys are kept only on your phone.
 
 ## Install
 

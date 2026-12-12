@@ -1,8 +1,11 @@
 package top.kagg886.pmf.ui.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -23,6 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +37,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +48,7 @@ import kotlinx.coroutines.withContext
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.util.PictureTextBlock
 import top.kagg886.pmf.util.readPictureText
+import top.kagg886.pmf.util.readTextInArea
 import top.kagg886.pmf.util.translateToEnglish
 
 /**
@@ -96,10 +105,10 @@ object PictureTextCache {
  */
 @Composable
 fun AutoPictureText(key: String, loaded: Boolean, size: IntSize) {
-    if (!EnjoyerConfig.autoPictureText) return
     val ctx = LocalPlatformContext.current
     val translation = remember(key) { PictureTextCache.getOrCreate(key) }
     LaunchedEffect(key, loaded) {
+        if (!EnjoyerConfig.autoPictureText) return@LaunchedEffect
         if (!loaded || translation.boxes != null || translation.reading) return@LaunchedEffect
         val bytes = withContext(Dispatchers.Default) { ctx.readBytes(key) } ?: return@LaunchedEffect
         runCatching { translation.run(bytes) }.onFailure { PictureTextCache.forget(key) }
@@ -199,4 +208,92 @@ fun PictureTextOverlay(translation: PictureTranslation?, bounds: Rect) {
             }
         }
     }
+}
+
+/** A box being drawn by holding a picture and sliding a finger (in the picture's own screen pixels). */
+class AreaSelection {
+    var rect by mutableStateOf<Rect?>(null)
+}
+
+/**
+ * Hold, then slide: draws a selection box. Before the hold is recognized, taps, scrolling and swiping work as
+ * usual; once it is, the finger only draws the box until it's lifted, then [onDone] gets the box.
+ */
+fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (Rect) -> Unit): Modifier =
+    pointerInput(selection) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val start = down.position
+            // Wait for a still hold; moving, lifting or a second finger means it's something else.
+            val stillHeld = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    if (change == null || !change.pressed || event.changes.size > 1) return@withTimeoutOrNull false
+                    if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
+                        return@withTimeoutOrNull false
+                    }
+                }
+                @Suppress("UNREACHABLE_CODE")
+                false
+            } == null
+            if (!stillHeld) return@awaitEachGesture
+            onStart()
+            var end = start
+            selection.rect = Rect(start, start)
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                end = change.position
+                selection.rect = Rect(
+                    minOf(start.x, end.x),
+                    minOf(start.y, end.y),
+                    maxOf(start.x, end.x),
+                    maxOf(start.y, end.y),
+                )
+            }
+            val box = selection.rect
+            selection.rect = null
+            if (box != null && box.width > 24f && box.height > 24f) onDone(box)
+        }
+    }
+
+/** The dashed outline of the box being drawn. */
+@Composable
+fun AreaSelectionFrame(selection: AreaSelection) {
+    val rect = selection.rect ?: return
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Color(0x33FFEB3B), rect.topLeft, rect.size)
+        drawRect(
+            Color(0xFFF9A825),
+            rect.topLeft,
+            rect.size,
+            style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))),
+        )
+    }
+}
+
+/**
+ * Reads the text inside a box drawn over a picture and adds it, translated, as a box of its own.
+ * [area] is in screen pixels and [bounds] is where the picture is on screen. Returns a message to show.
+ */
+suspend fun translateDrawnArea(ctx: PlatformContext, key: String, area: Rect, bounds: Rect): String {
+    if (bounds.isEmpty) return "The picture is still loading"
+    val l = ((area.left - bounds.left) / bounds.width).coerceIn(0f, 1f)
+    val t = ((area.top - bounds.top) / bounds.height).coerceIn(0f, 1f)
+    val r = ((area.right - bounds.left) / bounds.width).coerceIn(0f, 1f)
+    val b = ((area.bottom - bounds.top) / bounds.height).coerceIn(0f, 1f)
+    if (r - l < 0.01f || b - t < 0.01f) return "That box is outside the picture"
+    val bytes = withContext(Dispatchers.Default) { ctx.readBytes(key) } ?: return "The picture is still loading"
+    val text = runCatching { readLock.withLock { readTextInArea(bytes, l, t, r, b) } }
+        .getOrElse { return "Couldn't read that area: ${it.message ?: "unknown error"}" }
+    if (text.isBlank()) return "No text found in that box"
+    val translation = PictureTextCache.getOrCreate(key)
+    val box = TranslatedBox(PictureTextBlock(text, l, t, r, b))
+    translation.boxes = (translation.boxes ?: emptyList()) + box
+    translation.visible = true
+    box.tap()
+    return if (box.english != null) "Translated" else "Couldn't translate that box; tap it to try again"
 }

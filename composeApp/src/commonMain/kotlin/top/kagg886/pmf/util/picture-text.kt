@@ -11,3 +11,6 @@ data class PictureTextBlock(
 
 /** Finds Japanese, Korean or Chinese text in a picture (empty when there is none, or on platforms without it). */
 expect suspend fun readPictureText(bytes: ByteArray): List<PictureTextBlock>
+
+/** Reads the text inside an area of the picture (fractions of its width and height), in reading order. */
+expect suspend fun readTextInArea(bytes: ByteArray, left: Float, top: Float, right: Float, bottom: Float): String

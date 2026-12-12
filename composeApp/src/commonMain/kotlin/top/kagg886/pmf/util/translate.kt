@@ -29,19 +29,31 @@ import androidx.compose.ui.unit.dp
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
+import io.ktor.http.parameters
 import kotlin.time.Clock
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.PlatformEngine
 
 /**
@@ -77,10 +89,22 @@ private suspend fun getText(url: String, block: HttpRequestBuilder.() -> Unit = 
 
 private class ServiceError(val code: Int) : Exception("answered $code")
 
-/** Tried in this order; a service that says "too busy" (429) is skipped for a few minutes. */
-private val services = listOf(
+/** Every translation service, by id; the id is what Settings > Translation stores. */
+val translationServices: List<Pair<String, String>> = listOf(
+    "auto" to "Automatic (best available)",
+    "google" to "Google",
+    "yandex" to "Yandex",
+    "lingva" to "Lingva (Google, open source)",
+    "mymemory" to "MyMemory",
+    "deepl" to "DeepL (free API key)",
+    "gemini" to "Gemini AI (free API key)",
+)
+
+private val yandexId by lazy { (1..32).map { "0123456789abcdef".random() }.joinToString("") }
+
+private val serviceById: Map<String, Service> = listOf(
     // Google, the address its Chrome extension uses.
-    Service("Google") { text ->
+    Service("google") { text ->
         val body = getText("https://clients5.google.com/translate_a/t") {
             parameter("client", "dict-chrome-ex")
             parameter("sl", "auto")
@@ -90,7 +114,7 @@ private val services = listOf(
         Json.parseToJsonElement(body).firstString()
     },
     // Google, the address its web widgets use.
-    Service("Google 2") { text ->
+    Service("google2") { text ->
         val body = getText("https://translate.googleapis.com/translate_a/single") {
             parameter("client", "gtx")
             parameter("sl", "auto")
@@ -102,13 +126,26 @@ private val services = listOf(
         val parts = Json.parseToJsonElement(body).jsonArray[0] as JsonArray
         parts.joinToString("") { (it as JsonArray)[0].jsonPrimitive.content }
     },
+    // Yandex, the address its Android app uses.
+    Service("yandex") { text ->
+        val response = translateHttp.submitForm(
+            url = "https://translate.yandex.net/api/v1/tr.json/translate?id=$yandexId-0-0&srv=android",
+            formParameters = parameters {
+                append("lang", "en")
+                append("text", text)
+            },
+        )
+        if (!response.status.isSuccess()) throw ServiceError(response.status.value)
+        Json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("text").jsonArray
+            .joinToString("\n") { it.jsonPrimitive.content }
+    },
     // Lingva, an open-source front end to Google Translate.
-    Service("Lingva") { text ->
+    Service("lingva") { text ->
         val body = getText("https://lingva.ml/api/v1/auto/en/${text.encodeURLPathPart()}")
         Json.parseToJsonElement(body).jsonObject.getValue("translation").jsonPrimitive.content
     },
     // MyMemory (short texts only).
-    Service("MyMemory") { text ->
+    Service("mymemory") { text ->
         require(text.length <= 500) { "text too long" }
         val body = getText("https://api.mymemory.translated.net/get") {
             parameter("q", text)
@@ -117,7 +154,64 @@ private val services = listOf(
         val data = Json.parseToJsonElement(body).jsonObject
         data.getValue("responseData").jsonObject.getValue("translatedText").jsonPrimitive.content
     },
-)
+    // DeepL, with your own free API key (deepl.com/pro-api, "DeepL API Free").
+    Service("deepl") { text ->
+        val key = EnjoyerConfig.deeplKey.trim()
+        require(key.isNotEmpty()) { "no API key" }
+        val host = if (key.endsWith(":fx")) "api-free.deepl.com" else "api.deepl.com"
+        val response = translateHttp.submitForm(
+            url = "https://$host/v2/translate",
+            formParameters = parameters {
+                append("text", text)
+                append("target_lang", "EN-US")
+            },
+        ) { header("Authorization", "DeepL-Auth-Key $key") }
+        if (!response.status.isSuccess()) throw ServiceError(response.status.value)
+        Json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("translations").jsonArray
+            .joinToString("\n") { it.jsonObject.getValue("text").jsonPrimitive.content }
+    },
+    // Google's Gemini AI, with your own free API key (aistudio.google.com). Best with manga lines and slang.
+    Service("gemini") { text ->
+        val key = EnjoyerConfig.geminiKey.trim()
+        require(key.isNotEmpty()) { "no API key" }
+        val model = EnjoyerConfig.geminiModel.trim().ifEmpty { "gemini-2.5-flash" }
+        val prompt = "Translate the following text into natural English. It may be manga or comic dialogue. " +
+            "Keep the line breaks and blank lines exactly as they are. Reply with only the translation.\n\n$text"
+        val body = buildJsonObject {
+            putJsonArray("contents") {
+                addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } }
+            }
+        }
+        val response = translateHttp.post(
+            "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+        ) {
+            header("x-goog-api-key", key)
+            contentType(ContentType.Application.Json)
+            setBody(body.toString())
+        }
+        if (!response.status.isSuccess()) throw ServiceError(response.status.value)
+        Json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("candidates").jsonArray[0]
+            .jsonObject.getValue("content").jsonObject.getValue("parts").jsonArray
+            .joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() }
+            .trim()
+    },
+).associateBy { it.name }
+
+/** The order to try services in: your choice first, then the free ones (paid-key ones only when they have a key). */
+private fun serviceOrder(): List<Service> {
+    val free = listOf("google", "google2", "yandex", "lingva", "mymemory")
+    val keyed = buildList {
+        if (EnjoyerConfig.geminiKey.isNotBlank()) add("gemini")
+        if (EnjoyerConfig.deeplKey.isNotBlank()) add("deepl")
+    }
+    val chosen = EnjoyerConfig.translateService
+    val first = when (chosen) {
+        "auto" -> keyed
+        "google" -> listOf("google", "google2")
+        else -> listOf(chosen)
+    }
+    return (first + keyed + free).distinct().mapNotNull { serviceById[it] }
+}
 
 /** When each service last said it was too busy. */
 private val busyUntil = HashMap<String, Long>()
@@ -125,13 +219,14 @@ private val busyUntil = HashMap<String, Long>()
 private fun now() = Clock.System.now().toEpochMilliseconds()
 
 /**
- * Translates [text] into English: tries each online service in turn, then the phone's own translator.
+ * Translates [text] into English: tries the service chosen in Settings > Translation first, then the others,
+ * then the phone's own translator.
  * Throws with a readable reason when everything fails.
  */
 suspend fun translateToEnglish(text: String): String {
     if (text.isBlank()) return text
     val problems = mutableListOf<String>()
-    for (service in services) {
+    for (service in serviceOrder()) {
         if ((busyUntil[service.name] ?: 0L) > now()) {
             problems += "${service.name} busy"
             continue
@@ -142,9 +237,11 @@ suspend fun translateToEnglish(text: String): String {
         if (error is ServiceError && error.code == 429) busyUntil[service.name] = now() + 5 * 60_000
         problems += "${service.name} ${error?.message ?: "gave no text"}"
     }
-    val device = runCatching { translateOnDevice(text) }
-    device.getOrNull()?.let { return it }
-    problems += "phone ${device.exceptionOrNull()?.message ?: "translator not available"}"
+    if (EnjoyerConfig.usePhoneTranslator) {
+        val device = runCatching { translateOnDevice(text) }
+        device.getOrNull()?.let { return it }
+        problems += "phone ${device.exceptionOrNull()?.message ?: "translator not available"}"
+    }
     throw IllegalStateException(problems.joinToString("; "))
 }
 
