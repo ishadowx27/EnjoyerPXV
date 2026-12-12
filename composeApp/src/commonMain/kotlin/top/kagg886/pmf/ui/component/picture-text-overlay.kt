@@ -15,6 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -213,6 +220,9 @@ fun PictureTextOverlay(translation: PictureTranslation?, bounds: Rect) {
 /** A box being drawn by holding a picture and sliding a finger (in the picture's own screen pixels). */
 class AreaSelection {
     var rect by mutableStateOf<Rect?>(null)
+
+    /** On after tapping the Select text button: the next drag draws a box straight away, no hold needed. */
+    var armed by mutableStateOf(false)
 }
 
 /**
@@ -223,8 +233,11 @@ fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val start = down.position
-        // Wait for a still hold; moving, lifting or a second finger means it's something else.
-        val stillHeld = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        val armed = selection.armed
+        // Armed by the Select text button: take the touch right away so nothing scrolls.
+        if (armed) down.consume()
+        // Otherwise wait for a still hold; moving, lifting or a second finger means it's something else.
+        val stillHeld = armed || withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id }
@@ -237,7 +250,7 @@ fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (
             false
         } == null
         if (!stillHeld) return@awaitEachGesture
-        onStart()
+        if (!armed) onStart()
         var end = start
         selection.rect = Rect(start, start)
         while (true) {
@@ -255,6 +268,7 @@ fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (
         }
         val box = selection.rect
         selection.rect = null
+        selection.armed = false
         if (box != null && box.width > 24f && box.height > 24f) onDone(box)
     }
 }
@@ -262,6 +276,16 @@ fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (
 /** The dashed outline of the box being drawn. */
 @Composable
 fun AreaSelectionFrame(selection: AreaSelection) {
+    if (selection.armed && selection.rect == null) {
+        // Waiting for the drag: a soft tint and a hint over the picture.
+        Box(Modifier.fillMaxSize().background(Color(0x22FFEB3B)), contentAlignment = Alignment.Center) {
+            Text(
+                "Drag a box around the text",
+                color = Color.Black,
+                modifier = Modifier.background(Color(0xEEFFF59D), RoundedCornerShape(8.dp)).padding(8.dp),
+            )
+        }
+    }
     val rect = selection.rect ?: return
     Canvas(Modifier.fillMaxSize()) {
         drawRect(Color(0x33FFEB3B), rect.topLeft, rect.size)
@@ -295,4 +319,78 @@ suspend fun translateDrawnArea(ctx: PlatformContext, key: String, area: Rect, bo
     translation.visible = true
     box.tap()
     return if (box.english != null) "Translated" else "Couldn't translate that box; tap it to try again"
+}
+
+/** The Select text button: tap, then drag a box around text to read and translate it. */
+@Composable
+fun SelectTextButton(selection: AreaSelection, modifier: Modifier = Modifier) {
+    FilledTonalIconButton(
+        onClick = { selection.armed = !selection.armed },
+        colors = if (selection.armed) {
+            IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color(0xFFFFEB3B), contentColor = Color.Black)
+        } else {
+            IconButtonDefaults.filledTonalIconButtonColors()
+        },
+        modifier = modifier,
+    ) {
+        Icon(SelectAreaIcon, contentDescription = if (selection.armed) "Cancel selecting" else "Select text to translate")
+    }
+}
+
+/** A dashed square: "select an area". */
+val SelectAreaIcon: ImageVector by lazy {
+    ImageVector.Builder("SelectArea", 24.dp, 24.dp, 24f, 24f).apply {
+        path(fill = SolidColor(Color.Black)) {
+            // Corners
+            moveTo(3f, 3f)
+            horizontalLineToRelative(5f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(5f)
+            verticalLineToRelative(3f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(16f, 3f)
+            horizontalLineToRelative(5f)
+            verticalLineToRelative(5f)
+            horizontalLineToRelative(-2f)
+            verticalLineTo(5f)
+            horizontalLineToRelative(-3f)
+            close()
+            moveTo(3f, 16f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(3f)
+            horizontalLineToRelative(3f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(19f, 16f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(5f)
+            horizontalLineToRelative(-5f)
+            verticalLineToRelative(-2f)
+            horizontalLineToRelative(3f)
+            close()
+            // Dashes between the corners
+            moveTo(10f, 3f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(-4f)
+            close()
+            moveTo(10f, 19f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(-4f)
+            close()
+            moveTo(3f, 10f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(4f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(19f, 10f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(4f)
+            horizontalLineToRelative(-2f)
+            close()
+        }
+    }.build()
 }

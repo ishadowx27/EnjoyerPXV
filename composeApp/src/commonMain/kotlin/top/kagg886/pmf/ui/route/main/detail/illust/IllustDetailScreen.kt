@@ -93,6 +93,9 @@ import top.kagg886.pmf.ui.component.AreaSelectionFrame
 import top.kagg886.pmf.ui.component.AutoPictureText
 import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.PostActionsDialog
+import top.kagg886.pmf.ui.component.RatingFilter
+import top.kagg886.pmf.ui.component.RatingFilterBar
+import top.kagg886.pmf.ui.component.SelectTextButton
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
 import top.kagg886.pmf.ui.component.icon.Copy
 import top.kagg886.pmf.ui.component.icon.Download
@@ -609,15 +612,21 @@ private fun IllustPreview(
                     // Text in the picture (manga bubbles and the like), read and translated by itself.
                     AutoPictureText(pictureKey, loaded, shownSize)
                     AreaSelectionFrame(selection)
-                    // Download button for this picture's original (GIF for ugoira); its corner is in Settings.
-                    if (EnjoyerConfig.postSaveButton && loaded) {
-                        FilledTonalIconButton(
-                            onClick = { quickSave(illust, i) },
+                    // Select text (tap, then drag a box) and Download (this picture's original, GIF for ugoira).
+                    // Their corner is set in Settings > Downloads.
+                    if (loaded) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
                                 .align(cornerAlignment(EnjoyerConfig.postSaveButtonCorner))
                                 .padding(6.dp),
                         ) {
-                            Icon(Download, contentDescription = "Download this picture")
+                            SelectTextButton(selection)
+                            if (EnjoyerConfig.postSaveButton) {
+                                FilledTonalIconButton(onClick = { quickSave(illust, i) }) {
+                                    Icon(Download, contentDescription = "Download this picture")
+                                }
+                            }
                         }
                     }
                 }
@@ -1074,9 +1083,12 @@ private fun PeopleAlsoLiked(illust: Illust) {
             },
         )
         if (!expanded) return@OutlinedCard
+        RatingFilterBar()
         // Blocked tags are dropped even from a list loaded before you blocked them.
         val blockedTags = BlockList.tags
-        val list = works?.filterNot { w -> BlockList.hides(w) || w.tags.any { it.name in blockedTags } }
+        val list = works?.filterNot { w ->
+            BlockList.hides(w) || !RatingFilter.shows(w) || w.tags.any { it.name in blockedTags }
+        }
         when {
             failed -> TextButton(
                 onClick = {

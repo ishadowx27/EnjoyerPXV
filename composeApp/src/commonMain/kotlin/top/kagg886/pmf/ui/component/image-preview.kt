@@ -110,6 +110,8 @@ fun ImagePreviewer(
     val ctx = LocalPlatformContext.current
     // The app's own snackbar sits behind this full-screen dialog, so the preview shows its own.
     val previewSnack = remember { SnackbarHostState() }
+    // Each page's selection box, so the bottom bar's Select text button can start one on the current page.
+    val selections = remember { mutableMapOf<Int, AreaSelection>() }
     Box {
         HorizontalPager(
             state = pagerState,
@@ -257,7 +259,8 @@ fun ImagePreviewer(
                 state.zoomTo(zoomFactor = fill, centroid = focus, animationSpec = snap())
             }
             // Hold the picture, then slide a finger to draw a box around text: it's read and translated.
-            val selection = remember { AreaSelection() }
+            // (The Select text button in the bottom bar does the same without holding.)
+            val selection = remember(it) { selections.getOrPut(it) { AreaSelection() } }
             val haptic = LocalHapticFeedback.current
             val pageScope = rememberCoroutineScope()
             Box(
@@ -374,6 +377,8 @@ fun ImagePreviewer(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
                 }
+                Spacer(Modifier.width(5.dp))
+                SelectTextButton(selections.getOrPut(pagerState.currentPage) { AreaSelection() })
                 if (onQuickSave != null) {
                     Spacer(Modifier.width(5.dp))
                     IconButton(onClick = { onQuickSave(pagerState.currentPage, previewSnack) }) {

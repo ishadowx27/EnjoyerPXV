@@ -59,6 +59,8 @@ import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.composeWithAppBar
 import top.kagg886.pmf.ui.component.PostActionsDialog
+import top.kagg886.pmf.ui.component.RatingFilter
+import top.kagg886.pmf.ui.component.RatingFilterBar
 import top.kagg886.pmf.ui.component.thumbnail
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
 import top.kagg886.pmf.ui.route.main.search.v2.SearchResultRoute
@@ -160,6 +162,7 @@ fun TagSpaceScreen() {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "RatingFilter") { RatingFilterBar() }
             items(sections, key = { it }) { tag ->
                 SpaceSection(row = remember(tag, refreshes) { SpaceFeedCache.row(tag) })
             }
@@ -219,7 +222,7 @@ private fun SpaceSection(row: SpaceRow) {
             }
         }
         val blocked = BlockList.tags
-        val list = row.posts.filterNot { w -> BlockList.hides(w) || w.tags.any { it.name in blocked } }
+        val list = row.posts.filterNot { w -> BlockList.hides(w) || !RatingFilter.shows(w) || w.tags.any { it.name in blocked } }
         when {
             list.isEmpty() && row.failed -> TextButton(
                 onClick = { scope.launch { row.loadMore() } },

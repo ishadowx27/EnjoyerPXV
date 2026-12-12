@@ -2,6 +2,16 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.5.0-beta3
+
+**Choose which ratings you see**
+- Every list of posts now starts with three color buttons: green **Safe**, yellow **Sexy**, red **R-18**. Tap one to hide or show those posts. This covers Home, search, rankings, Liked, Following, similar posts, artists' pages, history, Space and People also liked.
+- The choice applies everywhere at once and is remembered. At least one rating always stays on.
+
+**Selecting text, fixed**
+- **New Select text button** (a dashed square) on each picture in a post, next to its download button, and in the full-screen view's bottom bar. Tap it, then drag a box around the text; no holding needed, and the page doesn't scroll while you draw. When you let go, the text is read and translated in that box.
+- Holding a picture and sliding still works too.
+
 ## v2.5.0-beta2
 
 **Speech bubbles, read properly**

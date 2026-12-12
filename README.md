@@ -74,7 +74,9 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Speech bubbles are recognized as bubbles, so each bubble's text is translated as one sentence, read in manga order, without the tiny furigana reading hints. Tap a box to translate it, and tap again for the original.
 
-**Draw your own box**: hold a picture (in a post or the full-screen view) until the phone buzzes, then slide your finger to draw a box around any text. When you let go, the text in the box is read and translated, and the English appears in that box.
+**Draw your own box**: tap the **Select text** button (the dashed square) on a picture in a post, or in the full-screen view's bottom bar, then drag a box around any text. When you let go, the text in the box is read and translated, and the English appears in that box. You can also hold a picture until the phone buzzes and then slide your finger.
+
+**Choose which ratings you see**: every list of posts (Home, search, rankings, Liked, Following, similar posts, artists, history, Space, People also liked) starts with three color buttons: green **Safe**, yellow **Sexy**, red **R-18**. Tap one to hide or show those posts everywhere; at least one stays on. Your choice is remembered.
 
 **Translation services** (**Settings → Translation**): choose which service translates first: Automatic, Google, Yandex, Lingva, MyMemory, DeepL or Gemini AI. If it fails or is busy, the others are tried in turn. DeepL and Gemini need a free API key of your own:
 

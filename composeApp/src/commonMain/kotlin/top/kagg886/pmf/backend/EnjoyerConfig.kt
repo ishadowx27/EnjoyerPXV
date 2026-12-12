@@ -47,6 +47,11 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var postSaveButton by boolean("post_save_button", true)
     var postSaveButtonCorner by int("post_save_button_corner", CORNER_BOTTOM_END)
 
+    // Which ratings lists show (the three color buttons above every list of posts).
+    var showSafe by boolean("show_safe", true)
+    var showSexy by boolean("show_sexy", true)
+    var showR18 by boolean("show_r18", true)
+
     const val MARKER_NONE = 0
     const val MARKER_RIBBON = 1
     const val MARKER_FRAME = 2
