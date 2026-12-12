@@ -251,29 +251,28 @@ actual suspend fun readPictureText(bytes: ByteArray): List<PictureTextBlock> = w
     }
 }
 
-actual suspend fun readTextInArea(bytes: ByteArray, left: Float, top: Float, right: Float, bottom: Float): String =
-    withContext(Dispatchers.Default) {
-        val bitmap = decode(bytes) ?: error("couldn't open the picture")
-        try {
-            val x = (left * bitmap.width).toInt().coerceIn(0, bitmap.width - 1)
-            val y = (top * bitmap.height).toInt().coerceIn(0, bitmap.height - 1)
-            val cw = ((right - left) * bitmap.width).toInt().coerceIn(1, bitmap.width - x)
-            val ch = ((bottom - top) * bitmap.height).toInt().coerceIn(1, bitmap.height - y)
-            var area = Bitmap.createBitmap(bitmap, x, y, cw, ch)
-            // Small selections are enlarged so the reader can make out the letters.
-            if (minOf(cw, ch) < 300) {
-                val k = 300f / minOf(cw, ch)
-                val big = Bitmap.createScaledBitmap(area, (cw * k).toInt(), (ch * k).toInt(), true)
-                area.recycle()
-                area = big
-            }
-            val (lines, korean) = readLines(area)
+actual suspend fun readTextInArea(bytes: ByteArray, left: Float, top: Float, right: Float, bottom: Float): String = withContext(Dispatchers.Default) {
+    val bitmap = decode(bytes) ?: error("couldn't open the picture")
+    try {
+        val x = (left * bitmap.width).toInt().coerceIn(0, bitmap.width - 1)
+        val y = (top * bitmap.height).toInt().coerceIn(0, bitmap.height - 1)
+        val cw = ((right - left) * bitmap.width).toInt().coerceIn(1, bitmap.width - x)
+        val ch = ((bottom - top) * bitmap.height).toInt().coerceIn(1, bitmap.height - y)
+        var area = Bitmap.createBitmap(bitmap, x, y, cw, ch)
+        // Small selections are enlarged so the reader can make out the letters.
+        if (minOf(cw, ch) < 300) {
+            val k = 300f / minOf(cw, ch)
+            val big = Bitmap.createScaledBitmap(area, (cw * k).toInt(), (ch * k).toInt(), true)
             area.recycle()
-            orderAndJoin(lines.withoutFurigana(), korean).first
-        } finally {
-            bitmap.recycle()
+            area = big
         }
+        val (lines, korean) = readLines(area)
+        area.recycle()
+        orderAndJoin(lines.withoutFurigana(), korean).first
+    } finally {
+        bitmap.recycle()
     }
+}
 
 /** Groups lines that sit close together (text outside bubbles), one group per caption. */
 private fun groupByCloseness(lines: List<Found>, spaced: Boolean): List<Pair<String, Rect>> {

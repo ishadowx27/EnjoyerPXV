@@ -219,46 +219,45 @@ class AreaSelection {
  * Hold, then slide: draws a selection box. Before the hold is recognized, taps, scrolling and swiping work as
  * usual; once it is, the finger only draws the box until it's lifted, then [onDone] gets the box.
  */
-fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (Rect) -> Unit): Modifier =
-    pointerInput(selection) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val start = down.position
-            // Wait for a still hold; moving, lifting or a second finger means it's something else.
-            val stillHeld = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id }
-                    if (change == null || !change.pressed || event.changes.size > 1) return@withTimeoutOrNull false
-                    if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
-                        return@withTimeoutOrNull false
-                    }
-                }
-                @Suppress("UNREACHABLE_CODE")
-                false
-            } == null
-            if (!stillHeld) return@awaitEachGesture
-            onStart()
-            var end = start
-            selection.rect = Rect(start, start)
+fun Modifier.selectArea(selection: AreaSelection, onStart: () -> Unit, onDone: (Rect) -> Unit): Modifier = pointerInput(selection) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val start = down.position
+        // Wait for a still hold; moving, lifting or a second finger means it's something else.
+        val stillHeld = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                event.changes.forEach { it.consume() }
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                end = change.position
-                selection.rect = Rect(
-                    minOf(start.x, end.x),
-                    minOf(start.y, end.y),
-                    maxOf(start.x, end.x),
-                    maxOf(start.y, end.y),
-                )
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change == null || !change.pressed || event.changes.size > 1) return@withTimeoutOrNull false
+                if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
+                    return@withTimeoutOrNull false
+                }
             }
-            val box = selection.rect
-            selection.rect = null
-            if (box != null && box.width > 24f && box.height > 24f) onDone(box)
+            @Suppress("UNREACHABLE_CODE")
+            false
+        } == null
+        if (!stillHeld) return@awaitEachGesture
+        onStart()
+        var end = start
+        selection.rect = Rect(start, start)
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.forEach { it.consume() }
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            end = change.position
+            selection.rect = Rect(
+                minOf(start.x, end.x),
+                minOf(start.y, end.y),
+                maxOf(start.x, end.x),
+                maxOf(start.y, end.y),
+            )
         }
+        val box = selection.rect
+        selection.rect = null
+        if (box != null && box.width > 24f && box.height > 24f) onDone(box)
     }
+}
 
 /** The dashed outline of the box being drawn. */
 @Composable
