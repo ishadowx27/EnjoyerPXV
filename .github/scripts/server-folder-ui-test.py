@@ -67,10 +67,10 @@ adb("logcat", "-c")
 adb("shell", "am", "start", "-n", f"{APP}/top.kagg886.pmf.MainActivity")
 
 for _ in range(8):
-    wait("Next", seconds=60, exact=False)
+    wait("Next", seconds=60)
     if any(n[0] == "Select" for n in nodes()):
         break
-    tap("Next", exact=False)
+    tap("Next")
 
 for kind in ("SMB", "SFTP", "FTP"):
     print("==", kind)
@@ -109,10 +109,10 @@ for kind in ("SMB", "SFTP", "FTP"):
 adb("shell", "am", "force-stop", APP)
 adb("shell", "am", "start", "-n", f"{APP}/top.kagg886.pmf.MainActivity")
 for _ in range(8):
-    wait("Next", seconds=60, exact=False)
+    wait("Next", seconds=60)
     if any(n[0] == "Select" for n in nodes()):
         break
-    tap("Next", exact=False)
+    tap("Next")
 print("remembered:", wait("MyFTP \u203a", exact=False)[0])
 tap("Select")
 tap("MySMB")
