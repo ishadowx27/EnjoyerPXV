@@ -2,6 +2,12 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.7.0-beta2
+
+Everything in 2.7.0 beta (see below), plus:
+
+- **Fixed:** updating from inside the app could pick the 32-bit file on versions before 2.7.0. The files are now named so the 64-bit one always comes first.
+
 ## v2.7.0-beta
 
 **Speech bubbles, rebuilt**

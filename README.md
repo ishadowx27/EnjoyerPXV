@@ -98,7 +98,7 @@ With a key added, *Automatic* uses it first. Keys are kept only on your phone.
 
 ## Install
 
-1. Download the latest `EnjoyerPXV-…-64bit.apk` (any phone or tablet from about 2017 on) or, only if that won't install, `EnjoyerPXV-…-32bit.apk` from [Releases](https://github.com/ishadowx27/EnjoyerPXV/releases/latest).
+1. Download the latest `EnjoyerPXV-…-64bit.apk` (any phone or tablet from about 2017 on) or, only if that won't install, `EnjoyerPXV-…-arm32bit.apk` from [Releases](https://github.com/ishadowx27/EnjoyerPXV/releases/latest).
 2. Open it on your phone and allow installs from your browser or file manager if Android asks.
 3. Log in with your Pixiv account.
 

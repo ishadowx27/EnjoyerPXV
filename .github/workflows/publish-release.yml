@@ -89,7 +89,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           mv composeApp/build/outputs/apk/release/composeApp-arm64-v8a-release.apk "EnjoyerPXV-${TAG}-64bit.apk"
-          mv composeApp/build/outputs/apk/release/composeApp-armeabi-v7a-release.apk "EnjoyerPXV-${TAG}-32bit.apk"
+          mv composeApp/build/outputs/apk/release/composeApp-armeabi-v7a-release.apk "EnjoyerPXV-${TAG}-arm32bit.apk"
 
       # The notes for this version are the matching "## vX.Y.Z" section of CHANGELOG.md.
       - name: Release notes from CHANGELOG.md
@@ -105,7 +105,7 @@ jobs:
           echo "" >> release-notes.md
           echo "Full history: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/master/CHANGELOG.md)" >> release-notes.md
           {
-            echo "**Which file?** Take **64bit** for any phone or tablet from about 2017 on. Take **32bit** only if the 64-bit file won't install. Both need Android 9 or newer. The in-app updater picks the right one by itself."
+            echo "**Which file?** Take **64bit** for any phone or tablet from about 2017 on. Take **arm32bit** only if the 64-bit file won't install. Both need Android 9 or newer. The in-app updater picks the right one by itself."
             echo ""
             cat release-notes.md
           } > notes.tmp && mv notes.tmp release-notes.md
@@ -121,10 +121,11 @@ jobs:
           body_path: release-notes.md
           files: EnjoyerPXV-${{ steps.version.outputs.tag }}-64bit.apk
 
-      # Added second on purpose: versions before 2.7.0 update to the first file listed, which must be the 64-bit one.
+      # Versions before 2.7.0 update to the first file listed, and GitHub lists files alphabetically: the 32-bit name
+      # must sort after "64bit".
       - name: Add the 32-bit file
         if: steps.version.outputs.new == 'true'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          files: EnjoyerPXV-${{ steps.version.outputs.tag }}-32bit.apk
+          files: EnjoyerPXV-${{ steps.version.outputs.tag }}-arm32bit.apk
