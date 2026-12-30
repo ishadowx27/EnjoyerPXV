@@ -31,13 +31,18 @@ private fun Char.isKana() = this in '぀'..'ヿ'
 private fun Char.isHangul() = this in '가'..'힯' || this in 'ᄀ'..'ᇿ' || this in '㄰'..'㆏'
 private fun Char.isHan() = this in '一'..'鿿' || this in '㐀'..'䶿'
 
-/** Decodes the picture, shrinking very large ones (over about 16 million pixels) to save memory. */
-private fun decode(bytes: ByteArray): Bitmap? {
+/** Decodes the picture. Ones wider than about 2400 pixels are shrunk unless [full]: letters stay readable, and it's far quicker. */
+private fun decode(bytes: ByteArray, full: Boolean = false): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
-    while (bounds.outWidth.toLong() * bounds.outHeight / (sample.toLong() * sample) > 16_000_000L) sample *= 2
+    while (
+        bounds.outWidth.toLong() * bounds.outHeight / (sample.toLong() * sample) > 16_000_000L ||
+        (!full && bounds.outWidth / sample > 2400)
+    ) {
+        sample *= 2
+    }
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
 }
 
@@ -49,7 +54,8 @@ private class Found(val text: String, val box: Rect)
 /** Reads one slice of the picture with the language reader that suits it best. */
 private suspend fun readSlice(image: InputImage): Pair<Text, Boolean> {
     val ja = japanese.process(image).await()
-    if (ja.score { it.isKana() } >= 2) return ja to false
+    // Plenty of kana: Japanese. Nothing at all: most drawings, so the other two readers needn't look.
+    if (ja.score { it.isKana() } >= 2 || ja.textBlocks.isEmpty()) return ja to false
     val ko = korean.process(image).await()
     if (ko.score { it.isHangul() } > ja.score { it.isKana() || it.isHan() } / 2) return ko to true
     val zh = chinese.process(image).await()
@@ -178,7 +184,7 @@ actual suspend fun readPictureText(bytes: ByteArray): List<PictureTextBlock> = w
 }
 
 actual suspend fun readTextInArea(bytes: ByteArray, left: Float, top: Float, right: Float, bottom: Float): String = withContext(Dispatchers.Default) {
-    val bitmap = decode(bytes) ?: error("couldn't open the picture")
+    val bitmap = decode(bytes, full = true) ?: error("couldn't open the picture")
     try {
         val x = (left * bitmap.width).toInt().coerceIn(0, bitmap.width - 1)
         val y = (top * bitmap.height).toInt().coerceIn(0, bitmap.height - 1)

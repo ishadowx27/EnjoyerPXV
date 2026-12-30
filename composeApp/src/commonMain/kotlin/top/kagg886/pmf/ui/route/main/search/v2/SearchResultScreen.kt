@@ -1,19 +1,43 @@
 package top.kagg886.pmf.ui.route.main.search.v2
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
@@ -61,6 +85,19 @@ fun SearchResultScreen(route: SearchResultRoute) {
         }
     }
 
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        EditSearchDialog(
+            route = route,
+            onDismiss = { editing = false },
+            onSearch = { edited ->
+                editing = false
+                // The edited search takes this one's place, so Back still returns to the post.
+                if (edited != route) stack[stack.lastIndex] = edited
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -71,6 +108,8 @@ fun SearchResultScreen(route: SearchResultRoute) {
                             state.keyword.joinToString(" "),
                         ),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(onClickLabel = "Edit search") { editing = true },
                     )
                 },
                 navigationIcon = {
@@ -78,7 +117,13 @@ fun SearchResultScreen(route: SearchResultRoute) {
                         Icon(Icons.AutoMirrored.Default.ArrowBack, null)
                     }
                 },
-                actions = { HomeButton() },
+                actions = {
+                    // The pencil: add, change or delete the searched tags without starting over.
+                    IconButton(onClick = { editing = true }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit search")
+                    }
+                    HomeButton()
+                },
             )
         },
     ) { paddingValues ->
@@ -126,4 +171,60 @@ fun SearchResultScreen(route: SearchResultRoute) {
             data[it]?.invoke()
         }
     }
+}
+
+/** Edit the searched tags as text: separate them with spaces. */
+@Composable
+private fun EditSearchDialog(route: SearchResultRoute, onDismiss: () -> Unit, onSearch: (SearchResultRoute) -> Unit) {
+    val start = route.keyword.joinToString(" ")
+    var draft by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
+    val byTags = route.target == SearchTarget.EXACT_MATCH_FOR_TAGS || route.target == SearchTarget.PARTIAL_MATCH_FOR_TAGS
+    var exact by remember { mutableStateOf(route.target == SearchTarget.EXACT_MATCH_FOR_TAGS) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val words = draft.text.split(Regex("\\s+")).filter { it.isNotBlank() }.distinct()
+    fun search() {
+        if (words.isEmpty()) return
+        val target = when {
+            !byTags -> route.target
+            exact -> SearchTarget.EXACT_MATCH_FOR_TAGS
+            else -> SearchTarget.PARTIAL_MATCH_FOR_TAGS
+        }
+        onSearch(route.copy(keyword = words, target = target))
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit search") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text("Tags, separated by spaces") },
+                    trailingIcon = {
+                        if (draft.text.isNotEmpty()) {
+                            IconButton(onClick = { draft = TextFieldValue() }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search() }),
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                if (byTags) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().toggleable(exact, role = Role.Checkbox) { exact = it }.padding(top = 8.dp),
+                    ) {
+                        Checkbox(checked = exact, onCheckedChange = null)
+                        Text("Whole tags only", modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { search() }, enabled = words.isNotEmpty()) { Text("Search") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

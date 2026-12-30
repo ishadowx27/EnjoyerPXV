@@ -58,6 +58,12 @@ interface IllustGalleryDao {
         insertContentImages(images)
     }
 
+    /** Saves several posts in one go, far faster than one by one. */
+    @Transaction
+    suspend fun insertAll(illusts: List<Illust>) {
+        for (illust in illusts) insert(illust)
+    }
+
     @Transaction
     suspend fun find(id: Int): Illust? {
         val entity = findEntity(id) ?: return null

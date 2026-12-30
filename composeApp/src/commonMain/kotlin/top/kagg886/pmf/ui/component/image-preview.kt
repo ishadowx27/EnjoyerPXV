@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -55,6 +56,8 @@ import coil3.SingletonImageLoader
 import coil3.Uri
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.memory.MemoryCache
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.size.Precision
 import com.alorma.compose.settings.ui.SettingsMenuLink
@@ -102,6 +105,10 @@ fun ImagePreviewer(
     modifier: Modifier = Modifier,
     // When set, long-press and the download arrow save the page's original right away instead of asking where.
     onQuickSave: ((page: Int, snack: SnackbarHostState) -> Unit)? = null,
+    // Pictures already on screen in the post, shown at once while the full-size ones load.
+    previews: Map<Int, MemoryCache.Key> = emptyMap(),
+    // Where each page's text boxes are kept, so text already read in the post isn't read again here.
+    textKeys: List<String> = emptyList(),
 ) = Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -245,6 +252,7 @@ fun ImagePreviewer(
                     .data(data[it])
                     .size(FULL_DECODE_PX)
                     .precision(Precision.INEXACT)
+                    .placeholderMemoryCacheKey(previews[it])
                     .build()
             }
             // Open already zoomed to fill the screen (like a double tap), starting at the top, so you can drag around.
@@ -256,7 +264,19 @@ fun ImagePreviewer(
                 val fill = max(viewport.width / picture.width, viewport.height / picture.height)
                 val tall = picture.height / picture.width > viewport.height.toFloat() / viewport.width
                 val focus = if (tall) Offset(viewport.width / 2f, 0f) else Offset(viewport.width / 2f, viewport.height / 2f)
+                // Already zoomed in while the preview was showing: leave it where it is.
+                if ((state.zoomFraction ?: 0f) > 0.01f) return@LaunchedEffect
                 state.zoomTo(zoomFactor = fill, centroid = focus, animationSpec = snap())
+            }
+            // Once this page is up, fetch the next one's file, so swiping on doesn't wait for the download.
+            LaunchedEffect(pictureSize != null) {
+                val next = data.getOrNull(it + 1)
+                if (pictureSize == null || next == null || EnjoyerConfig.dataSaver || next.toString().startsWith(UGOIRA_SCHEME)) {
+                    return@LaunchedEffect
+                }
+                SingletonImageLoader.get(platformContext).enqueue(
+                    ImageRequest.Builder(platformContext).data(next).size(16).memoryCachePolicy(CachePolicy.DISABLED).build(),
+                )
             }
             // After the Select text button in the bottom bar, a drag draws a box around text to translate it.
             val selection = remember(it) { selections.getOrPut(it) { AreaSelection() } }
@@ -268,7 +288,13 @@ fun ImagePreviewer(
                     onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                     onDone = { area ->
                         pageScope.launch {
-                            val message = translateDrawnArea(ctx, data[it].toString(), area, state.transformedContentBounds)
+                            val message = translateDrawnArea(
+                                ctx,
+                                data[it].toString(),
+                                area,
+                                state.transformedContentBounds,
+                                textKeys.getOrElse(it) { _ -> data[it].toString() },
+                            )
                             previewSnack.showSnackbar(message)
                         }
                     },
@@ -277,6 +303,12 @@ fun ImagePreviewer(
                 AsyncImage(
                     model = request,
                     contentDescription = null,
+                    onLoading = { s ->
+                        // The preview has the same shape as the full picture, so it can be zoomed and tapped already.
+                        s.painter?.intrinsicSize?.takeIf { size -> size.isSpecified && !size.isEmpty() }?.let { size ->
+                            state.setContentLocation(ZoomableContentLocation.scaledToFitAndCenterAligned(size))
+                        }
+                    },
                     onSuccess = { s ->
                         val size = Size(s.result.image.width.toFloat(), s.result.image.height.toFloat())
                         val location = ZoomableContentLocation.scaledToFitAndCenterAligned(size)
@@ -322,18 +354,20 @@ fun ImagePreviewer(
                 // Boxes over text found by Translate; they follow zooming and panning.
                 // With automatic translation on, each page reads its own text once its picture has loaded.
                 val pageKey = data[it].toString()
+                val textKey = textKeys.getOrElse(it) { _ -> pageKey }
                 val auto = if (EnjoyerConfig.autoPictureText) {
-                    remember(pageKey) { PictureTextCache.getOrCreate(pageKey) }
+                    remember(textKey) { PictureTextCache.getOrCreate(textKey) }
                 } else {
                     null
                 }
                 if (auto != null) {
                     LaunchedEffect(pageKey) {
+                        delay(READ_DELAY)
                         repeat(60) {
                             if (auto.boxes != null || auto.reading) return@LaunchedEffect
                             val bytes = withContext(Dispatchers.Default) { ctx.readBytes(pageKey) }
                             if (bytes != null) {
-                                runCatching { auto.run(bytes) }.onFailure { PictureTextCache.forget(pageKey) }
+                                runCatching { auto.run(bytes) }.onFailure { PictureTextCache.forget(textKey) }
                                 return@LaunchedEffect
                             }
                             delay(500)

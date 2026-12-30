@@ -54,6 +54,10 @@ import coil3.compose.AsyncImagePainter.State
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import coil3.memory.MemoryCache
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import coil3.toUri
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.dokar.chiptextfield.util.runIf
@@ -390,6 +394,8 @@ private fun IllustPreview(
 
         var preview by remember { mutableStateOf(false) }
         var startIndex by remember { mutableStateOf(0) }
+        // The pictures shown in the post, reused as instant previews in the full-screen view.
+        val shownPictures = remember(illust.id) { mutableMapOf<Int, MemoryCache.Key>() }
         if (preview) {
             ImagePreviewer(
                 onDismiss = { preview = false },
@@ -402,6 +408,8 @@ private fun IllustPreview(
                 modifier = Modifier.fillMaxSize(),
                 startIndex = startIndex,
                 onQuickSave = { page, snack -> QuickSave.launch(illust, page, snack) },
+                previews = shownPictures,
+                textKeys = state.data.map { it.toString() },
             )
         }
 
@@ -443,6 +451,7 @@ private fun IllustPreview(
                         onState = { state: State ->
                             loaded = state is State.Success
                             if (state is State.Success) {
+                                state.result.memoryCacheKey?.let { key -> shownPictures[i] = key }
                                 val image = state.result.image
                                 ratio = image.width.toFloat() / image.height.toFloat()
                             }
@@ -494,9 +503,25 @@ private fun IllustPreview(
                             )
 
                             is State.Loading -> Box(
-                                modifier = Modifier.align(Alignment.Center),
+                                modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
                             ) {
+                                // The preview you tapped is already on the phone: show it until the bigger one is in.
+                                if (i == 0) {
+                                    val previewContext = LocalPlatformContext.current
+                                    val previewRequest = remember(illust.id) {
+                                        ImageRequest.Builder(previewContext)
+                                            .data(illust.imageUrls.content)
+                                            .networkCachePolicy(CachePolicy.DISABLED)
+                                            .crossfade(false)
+                                            .build()
+                                    }
+                                    AsyncImage(
+                                        model = previewRequest,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                                 CircularProgressIndicator()
                             }
 

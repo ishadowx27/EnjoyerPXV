@@ -1,24 +1,18 @@
 package top.kagg886.pmf.ui.util
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import kotlin.math.sqrt
 import top.kagg886.pixko.module.illust.Illust
@@ -33,26 +27,28 @@ private val AnimatedColor = Color(0xFF1E88E5)
  *   (or a thin colored frame instead, or nothing, as set in Settings > Look & layout);
  * - on animated posts (ugoira), a blue triangle with a play button filling the little corner above that ribbon.
  */
-fun Modifier.ratingMarks(illust: Illust, shape: Shape = RoundedCornerShape(8.dp)): Modifier = composed {
+fun Modifier.ratingMarks(illust: Illust, shape: Shape = RoundedCornerShape(8.dp)): Modifier {
     val marker = EnjoyerConfig.ratingMarker
     val animated = EnjoyerConfig.animatedRibbon && illust.isUgoira
-    if (marker == EnjoyerConfig.MARKER_NONE && !animated) return@composed this
-    val safety = illust.safety
-    val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
-    val band = with(density) { EnjoyerConfig.ribbonSize.coerceIn(8, 28).dp.toPx() }
-    var result: Modifier = this
-    if (marker == EnjoyerConfig.MARKER_FRAME) {
-        val width = with(density) { EnjoyerConfig.safetyFrameWidth.coerceIn(1, 20).toDp() }
-        result = result.border(width, safety.frame, shape)
-    }
-    result.drawWithContent {
-        drawContent()
-        clipRect {
-            if (marker == EnjoyerConfig.MARKER_RIBBON) {
-                drawRibbon(band, safety.frame)
+    if (marker == EnjoyerConfig.MARKER_NONE && !animated) return this
+    val color = illust.safety.frame
+    val ribbon = EnjoyerConfig.ribbonSize.coerceIn(8, 28).dp
+    val frame = EnjoyerConfig.safetyFrameWidth.coerceIn(1, 20)
+    return drawWithCache {
+        val band = ribbon.toPx()
+        val outline = if (marker == EnjoyerConfig.MARKER_FRAME) shape.createOutline(size, layoutDirection, this) else null
+        val play = if (animated) playCorner(band) else null
+        onDrawWithContent {
+            drawContent()
+            clipRect {
+                // Half of the line falls outside the picture, so it's drawn twice as wide.
+                outline?.let { drawOutline(it, color, style = Stroke(frame * 2f)) }
+                if (marker == EnjoyerConfig.MARKER_RIBBON) drawRibbon(band, color)
+                play?.let { (corner, arrow) ->
+                    drawPath(corner, AnimatedColor)
+                    drawPath(arrow, Color.White)
+                }
             }
-            if (animated) drawPlayCorner(measurer, band)
         }
     }
 }
@@ -74,24 +70,24 @@ private fun DrawScope.drawRibbon(band: Float, color: Color) {
     }
 }
 
-/** The little top-left triangle between the corner and the ribbon, in blue with ▶, for animated posts. */
-private fun DrawScope.drawPlayCorner(measurer: TextMeasurer, band: Float) {
+/** The little top-left triangle between the corner and the ribbon, with its play arrow, for animated posts. */
+private fun playCorner(band: Float): Pair<Path, Path> {
     // Where the ribbon's inner edge meets the top and left edges.
     val leg = band * 2.6f - band / sqrt(2f)
-    val triangle = Path().apply {
+    val corner = Path().apply {
         moveTo(0f, 0f)
         lineTo(leg, 0f)
         lineTo(0f, leg)
         close()
     }
-    drawPath(triangle, AnimatedColor)
-    val layout = measurer.measure(
-        "▶",
-        TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = (leg * 0.36f).toSp()),
-    )
     // The triangle's center is a third of the way along each leg.
-    drawText(
-        layout,
-        topLeft = Offset(leg / 3f - layout.size.width / 2f, leg / 3f - layout.size.height / 2f),
-    )
+    val center = leg / 3f
+    val half = leg * 0.15f
+    val arrow = Path().apply {
+        moveTo(center - half * 0.7f, center - half)
+        lineTo(center + half, center)
+        lineTo(center - half * 0.7f, center + half)
+        close()
+    }
+    return corner to arrow
 }

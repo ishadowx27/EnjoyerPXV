@@ -7,14 +7,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
-import korlibs.io.async.async
 import kotlin.getValue
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -28,12 +28,10 @@ import top.kagg886.pixko.module.illust.bookmarkIllust
 import top.kagg886.pixko.module.illust.deleteBookmarkIllust
 import top.kagg886.pmf.backend.AppConfig
 import top.kagg886.pmf.backend.database.AppDatabase
-import top.kagg886.pmf.backend.database.dao.BlackListType
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
 import top.kagg886.pmf.util.BlockList
-import top.kagg886.pmf.util.logger
 
 abstract class IllustFetchViewModel :
     ContainerHost<IllustFetchViewState, IllustFetchSideEffect>,
@@ -58,25 +56,13 @@ abstract class IllustFetchViewModel :
     }
 
     private val database by inject<AppDatabase>()
-    private val blackListDao = database.blacklistDAO()
-
-    suspend fun Illust.blockSuspend(): Boolean = blackListDao.matchRules(BlackListType.AUTHOR_ID, user.id.toString()).apply {
-        if (this) {
-            logger.d("successfully to filter illust. cause author id(${user.id}) is in black list")
-        }
-    } || tags.map {
-        viewModelScope.async {
-            blackListDao.matchRules(BlackListType.TAG_NAME, it.name)
-        }
-    }.awaitAll().contains(true).apply {
-        if (this) {
-            logger.d("successfully to filter illust. cause tag names(${tags.joinToString { it.name }}) is in black list")
-        }
-    }
-
     val data = merge(flowOf(Unit), signal).flatMapLatestScoped { scope, _ ->
         illustRouter.intercept(
-            source().cachedIn(scope).map { data -> data.filterNot { i -> i.isR18G || BlockList.isPostBlocked(i.id) || i.blockSuspend() } },
+            // The block list is kept in memory, so checking a page of posts takes no database work.
+            source().cachedIn(scope).map { data ->
+                BlockList.awaitReady()
+                data.filterNot { i -> BlockList.hides(i) }
+            },
         ).map { data -> data.filterNot { i -> i.block() } }
     }.map { data -> MutableIntSet().let { s -> data.filter { s.add(it.id) } } }.cachedIn(viewModelScope)
 
@@ -86,10 +72,12 @@ abstract class IllustFetchViewModel :
 
     fun performClick(illust: Illust, index: Int, todos: List<Illust>) = intent {
         val ids = todos.map { it.id }
-        for (item in todos.distinctBy { it.id }) {
-            database.illustGalleryDAO().insert(item)
-        }
+        // The tapped post opens as soon as it's saved; its neighbors (for swiping) are saved behind it.
+        database.illustGalleryDAO().insert(illust)
         postSideEffect(IllustFetchSideEffect.NavigateIllustDetail(IllustDetailRoute(index, ids)))
+        viewModelScope.launch(Dispatchers.Default) {
+            database.illustGalleryDAO().insertAll(todos.distinctBy { it.id }.filter { it.id != illust.id })
+        }
     }
 
     @OptIn(OrbitExperimental::class)

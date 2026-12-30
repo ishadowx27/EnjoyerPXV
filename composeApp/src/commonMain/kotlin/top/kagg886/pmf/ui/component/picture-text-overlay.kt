@@ -49,6 +49,7 @@ import coil3.compose.LocalPlatformContext
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -78,6 +79,9 @@ class TranslatedBox(val block: PictureTextBlock) {
 
 private val readLock = Mutex()
 
+/** How long a picture is on screen before its text is read, so opening and swiping stay smooth. */
+const val READ_DELAY = 700L
+
 /** Results kept while the app runs, per picture address, so a picture is read and translated only once. */
 object PictureTextCache {
     private val entries = LinkedHashMap<String, PictureTranslation>()
@@ -104,6 +108,9 @@ fun AutoPictureText(key: String, loaded: Boolean, size: IntSize) {
     LaunchedEffect(key, loaded) {
         if (!EnjoyerConfig.autoPictureText) return@LaunchedEffect
         if (!loaded || translation.boxes != null || translation.reading) return@LaunchedEffect
+        // Let the post finish opening before the heavy work of reading starts.
+        delay(READ_DELAY)
+        if (translation.boxes != null || translation.reading) return@LaunchedEffect
         val bytes = withContext(Dispatchers.Default) { ctx.readBytes(key) } ?: return@LaunchedEffect
         runCatching { translation.run(bytes) }.onFailure { PictureTextCache.forget(key) }
     }
@@ -330,9 +337,10 @@ fun AreaSelectionFrame(selection: AreaSelection) {
 
 /**
  * Reads the text inside a box drawn over a picture and adds it, translated, as a box of its own.
- * [area] is in screen pixels and [bounds] is where the picture is on screen. Returns a message to show.
+ * [area] is in screen pixels and [bounds] is where the picture is on screen; the box is kept under [textKey].
+ * Returns a message to show.
  */
-suspend fun translateDrawnArea(ctx: PlatformContext, key: String, area: Rect, bounds: Rect): String {
+suspend fun translateDrawnArea(ctx: PlatformContext, key: String, area: Rect, bounds: Rect, textKey: String = key): String {
     if (bounds.isEmpty) return "The picture is still loading"
     val l = ((area.left - bounds.left) / bounds.width).coerceIn(0f, 1f)
     val t = ((area.top - bounds.top) / bounds.height).coerceIn(0f, 1f)
@@ -346,7 +354,7 @@ suspend fun translateDrawnArea(ctx: PlatformContext, key: String, area: Rect, bo
     if (EnjoyerConfig.keepSounds && isSound(text)) {
         return "That's a sound effect, so it stays as it is (you can change this in Settings → Translation)"
     }
-    val translation = PictureTextCache.getOrCreate(key)
+    val translation = PictureTextCache.getOrCreate(textKey)
     val box = TranslatedBox(PictureTextBlock(text, l, t, r, b))
     translation.boxes = (translation.boxes ?: emptyList()) + box
     translation.visible = true

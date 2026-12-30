@@ -24,7 +24,8 @@ val PlatformConfig: HttpClientConfig<*>.() -> Unit = {
     }
     install(Logging) {
         logger = KermitLogger
-        level = LogLevel.ALL
+        // Only what was asked and how it went: writing whole answers to the log slowed every list and post down.
+        level = LogLevel.INFO
         filter {
             !it.url.host.contains("pximg")
         }

@@ -1,14 +1,11 @@
 package top.kagg886.pmf.ui.route.main.detail.illust
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import coil3.Uri
 import coil3.toUri
 import io.ktor.util.encodeBase64
 import korlibs.time.seconds
 import kotlin.time.Clock
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -35,7 +32,6 @@ import top.kagg886.pmf.backend.AppConfig
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.database.AppDatabase
 import top.kagg886.pmf.backend.database.dao.BlackListItem
-import top.kagg886.pmf.backend.database.dao.BlackListType
 import top.kagg886.pmf.backend.database.dao.IllustHistory
 import top.kagg886.pmf.backend.database.dao.WatchLaterItem
 import top.kagg886.pmf.backend.database.dao.WatchLaterType
@@ -45,6 +41,7 @@ import top.kagg886.pmf.ui.route.main.tagspace.SpaceInterests
 import top.kagg886.pmf.ui.util.container
 import top.kagg886.pmf.ui.util.notifyDislike
 import top.kagg886.pmf.ui.util.notifyLike
+import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.UGOIRA_SCHEME
 import top.kagg886.pmf.util.getString
 
@@ -86,13 +83,14 @@ class IllustDetailViewModel(private val illustId: Int) :
         }
 
         suspend fun render(illust: Illust): Boolean {
-            if (black.matchRules(BlackListType.AUTHOR_ID, illust.user.id.toString())) {
+            BlockList.awaitReady()
+            if (illust.user.id.toString() in BlockList.authors) {
                 postSideEffect(IllustDetailSideEffect.Toast(getString(Res.string.blocking_because_black, getString(Res.string.user))))
                 postSideEffect(IllustDetailSideEffect.NavigateBack)
                 return false
             }
 
-            if (illust.tags.map { viewModelScope.async { black.matchRules(BlackListType.TAG_NAME, it.name) } }.awaitAll().any { it }) {
+            if (illust.tags.any { BlockList.isTagBlocked(it.name) }) {
                 postSideEffect(IllustDetailSideEffect.Toast(getString(Res.string.blocking_because_black, getString(Res.string.tags))))
                 postSideEffect(IllustDetailSideEffect.NavigateBack)
                 return false

@@ -3,6 +3,7 @@ package top.kagg886.pmf.util
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,6 +59,13 @@ object BlockList : KoinComponent {
     }
 
     private var started = false
+    private val ready = CompletableDeferred<Unit>()
+
+    /** Waits until the list has been read (only the very first screen ever has to). */
+    suspend fun awaitReady() {
+        start()
+        ready.await()
+    }
 
     /** Starts following the block list; called once when the app opens. */
     fun start() {
@@ -67,6 +75,7 @@ object BlockList : KoinComponent {
             database.blacklistDAO().allFlow().collect { items ->
                 tags = items.filter { it.type == BlackListType.TAG_NAME }.map { it.payload }.toSet()
                 authors = items.filter { it.type == BlackListType.AUTHOR_ID }.map { it.payload }.toSet()
+                ready.complete(Unit)
             }
         }
         scope.launch { runCatching { SpaceInterests.migrateBlocked() } }

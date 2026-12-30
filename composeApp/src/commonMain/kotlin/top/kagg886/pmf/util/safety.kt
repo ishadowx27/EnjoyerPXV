@@ -2,9 +2,12 @@ package top.kagg886.pmf.util
 
 import androidx.compose.ui.graphics.Color
 import kotlin.time.Instant
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.AbstractEncoder
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
@@ -35,11 +38,26 @@ val pixivJson = Json {
     serializersModule = SerializersModule { contextual(InstantText) }
 }
 
-private val sanityCache = HashMap<Int, Int>()
+/** Picks a single number out of a post without turning the whole post into text first (lists ask this constantly). */
+@OptIn(ExperimentalSerializationApi::class)
+private class SanityReader : AbstractEncoder() {
+    override val serializersModule = pixivJson.serializersModule
+    var level: Int? = null
+        private set
 
-/** Pixiv's sanity level (2 = safe, 4 = sensitive, 6 = very sensitive), read from the post's raw data. */
-private fun Illust.sanityLevel(): Int = sanityCache.getOrPut(id) {
-    runCatching {
+    override fun encodeElement(descriptor: SerialDescriptor, index: Int) = descriptor.getElementName(index) == "sanity_level"
+    override fun encodeInt(value: Int) {
+        level = value
+    }
+    override fun encodeValue(value: Any) = Unit
+    override fun encodeNull() = Unit
+}
+
+/** Pixiv's sanity level (2 = safe, 4 = sensitive, 6 = very sensitive), a field the Pixiv library keeps private. */
+private fun Illust.sanityLevel(): Int {
+    val quick = runCatching { SanityReader().also { Illust.serializer().serialize(it, this) }.level }.getOrNull()
+    if (quick != null) return quick
+    return runCatching {
         pixivJson.encodeToJsonElement(Illust.serializer(), this).jsonObject["sanity_level"]?.jsonPrimitive?.intOrNull
     }.getOrNull() ?: 2
 }

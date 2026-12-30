@@ -70,6 +70,8 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Save a picture from a post**: hold the picture (in the post or the full-screen view). It saves the original (GIF for ugoira). Holding a *preview* opens the menu above instead.
 
+**Edit a search**: tap the pencil (or the title) at the top of the search results to change, add or delete tags, then search again.
+
 **Data saver** (**Settings → Browsing & gallery**): pictures in posts load at pixiv's smallest full size (about 540 px) and small previews as small squares, using less mobile data and memory. The full-screen view and downloads still use the originals. Text in small pictures is harder to read, so the automatic translation of text in pictures may find less with Data saver on.
 
 **Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Speech bubbles are recognized as bubbles, so each bubble's text is translated as one sentence, read in manga order, without the tiny furigana reading hints. Tap a box to translate it, and tap again for the original.

@@ -2,6 +2,22 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.6.0-beta2
+
+**Edit your search**
+- **Pencil** at the top of the search results: change, add or delete the searched tags as text, then search again. Tapping the title does the same. "Whole tags only" can be turned off to also find longer tags containing your words. Back still returns to the post you came from.
+
+**Faster**
+- **Opening a picture full screen:** the picture from the post shows at once and sharpens when the full-size one arrives, instead of a blank screen. The next page's file is fetched ahead (not with Data saver on).
+- **Opening a post:** it opens as soon as you tap. Before, up to 21 posts were saved one by one first. The preview you tapped is shown while the bigger picture loads.
+- **Lists:** checking a page of posts against your block list no longer needs hundreds of database lookups, and ribbons and rating checks take far less work.
+- **No more heavy logging:** every answer from pixiv was being written in full to a log file.
+- **Text in pictures** is read once per picture, not again in full screen. It starts after the picture has settled, and drawings without text are skipped three times faster.
+- **Starting up:** counting your most-liked tags and importing your mute list wait until the first screen is up.
+
+**Lighter**
+- The app is about 40% smaller, because it no longer carries a second copy of its parts for Intel devices. It now needs a 64-bit ARM phone or tablet, which covers practically every Android device made since 2017.
+
 ## v2.6.0-beta
 
 **Speech bubbles**

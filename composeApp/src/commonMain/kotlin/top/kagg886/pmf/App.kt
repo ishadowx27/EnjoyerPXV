@@ -76,7 +76,9 @@ import io.ktor.client.request.header
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -284,10 +286,14 @@ fun App(start: NavKey = WelcomeRoute) {
     // Read the block list once and keep it in memory for every screen.
     LaunchedEffect(Unit) {
         BlockList.start()
-        // Count the tags you've liked most over time (at most once a day), for Home and Space.
-        runCatching { LikedTags.counts() }
-        // Copy the tags and users you muted on pixiv into the block list (at most once a day).
-        runCatching { PixivMuteSync.sync() }
+        // The rest can wait until the first screen is up, and stays off the main thread.
+        delay(6_000)
+        withContext(Dispatchers.Default) {
+            // Count the tags you've liked most over time (at most once a day), for Home and Space.
+            runCatching { LikedTags.counts() }
+            // Copy the tags and users you muted on pixiv into the block list (at most once a day).
+            runCatching { PixivMuteSync.sync() }
+        }
     }
     CompositionLocalProvider(
         LocalDarkSettings provides darkModeValue,
@@ -503,7 +509,8 @@ fun ImageLoader.Builder.applyCustomConfig() = apply {
         add(UgoiraFetcher.Factory { KoinPlatform.getKoin().get<HttpClient>() })
         installGifDecoder()
     }
-    crossfade(500)
+    // A short fade: half a second of it made every picture feel slow.
+    crossfade(120)
     diskCache {
         DiskCache.Builder().apply {
             directory(cachePath / "coil_image_cache")
