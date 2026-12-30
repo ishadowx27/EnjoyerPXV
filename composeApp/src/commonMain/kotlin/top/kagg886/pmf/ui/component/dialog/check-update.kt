@@ -29,6 +29,7 @@ import top.kagg886.pmf.ui.util.UpdateCheckSideEffect
 import top.kagg886.pmf.ui.util.UpdateCheckState
 import top.kagg886.pmf.ui.util.UpdateCheckViewModel
 import top.kagg886.pmf.util.AppUpdater
+import top.kagg886.pmf.util.is64BitDevice
 import top.kagg886.pmf.util.stringResource
 
 @Composable
@@ -78,9 +79,9 @@ private fun UpdateCheckDialogContent(state: UpdateCheckState) {
                         }
                     },
                     confirmButton = {
-                        val uri = state.release.assets.find {
-                            it.name.endsWith(".apk")
-                        }
+                        // Each release has a 64-bit and a 32-bit file: take the one this device can run.
+                        val files = state.release.assets.filter { it.name.endsWith(".apk") }
+                        val uri = files.find { ("32bit" in it.name) != is64BitDevice } ?: files.singleOrNull()
                         if (uri == null) {
                             Text(stringResource(Res.string.platform_not_support), modifier = Modifier.padding(ButtonDefaults.TextButtonContentPadding))
                             return@AlertDialog

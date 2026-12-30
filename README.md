@@ -70,6 +70,8 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Save a picture from a post**: hold the picture (in the post or the full-screen view). It saves the original (GIF for ugoira). Holding a *preview* opens the menu above instead.
 
+**Similar posts → Timeless**: posts about the same thing from any year. It searches by the post's tags, title and description, puts the closest matches first, then goes back year by year. It works for brand-new posts too.
+
 **Edit a search**: tap the pencil (or the title) at the top of the search results to change, add or delete tags, then search again.
 
 **Data saver** (**Settings → Browsing & gallery**): pictures in posts load at pixiv's smallest full size (about 540 px) and small previews as small squares, using less mobile data and memory. The full-screen view and downloads still use the originals. Text in small pictures is harder to read, so the automatic translation of text in pictures may find less with Data saver on.
@@ -77,6 +79,7 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 **Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Speech bubbles are recognized as bubbles, so each bubble's text is translated as one sentence, read in manga order, without the tiny furigana reading hints. Tap a box to translate it, and tap again for the original.
 
 - **Touching bubbles** are told apart by their lettering, even when they're drawn as one white shape, so each speech gets its own box.
+- **Text color** counts too: black and pink lettering in the same bubble are two different speakers.
 - **Sounds and moans stay as drawn**: effects like *pan pan* and moans like *an* or *ngu* get no box. Inside a sentence, only the speech is translated.
 - **Watermarks** ("don't repost" notices, account names, web addresses) get no box.
 - **Comic rules**: English comic punctuation ("...", "?!"), and an open box widens where there's room so the English is readable.
@@ -95,7 +98,7 @@ With a key added, *Automatic* uses it first. Keys are kept only on your phone.
 
 ## Install
 
-1. Download the latest `EnjoyerPXV-….apk` from [Releases](https://github.com/ishadowx27/EnjoyerPXV/releases/latest).
+1. Download the latest `EnjoyerPXV-…-64bit.apk` (any phone or tablet from about 2017 on) or, only if that won't install, `EnjoyerPXV-…-32bit.apk` from [Releases](https://github.com/ishadowx27/EnjoyerPXV/releases/latest).
 2. Open it on your phone and allow installs from your browser or file manager if Android asks.
 3. Log in with your Pixiv account.
 

@@ -188,7 +188,7 @@ class PictureTranslation {
         if (aiGaveUp) return
         val list = boxes.orEmpty().filter { it.english == null }
         val english = try {
-            translateComicPage(list.map { it.block.text })
+            translateComicPage(list.map { it.block.text }, list.map { it.block.ink })
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

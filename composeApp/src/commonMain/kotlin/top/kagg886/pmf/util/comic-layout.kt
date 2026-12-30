@@ -24,7 +24,7 @@ data class PixelBox(val left: Int, val top: Int, val right: Int, val bottom: Int
 data class TextPiece(val text: String, val box: PixelBox)
 
 /** One speaker's text: a whole bubble, or one lobe of bubbles drawn joined together. */
-data class TextGroup(val text: String, val box: PixelBox)
+data class TextGroup(val text: String, val box: PixelBox, val ink: Ink? = null)
 
 private fun List<Int>.median() = sorted()[size / 2]
 
@@ -161,7 +161,10 @@ class Bubbles(
     val areaOf: IntArray,
     val areas: Map<Int, PixelBox>,
     /** Closed white shapes with something drawn inside but no text read yet: worth a closer look. */
-    val unread: List<PixelBox>,
+    val unread: Map<Int, PixelBox>,
+    val map: InkMap,
+    /** Bounds of every white area (its id is the place in the list plus one), in map pixels, and its size. */
+    val everyArea: List<Pair<PixelBox, Int>>,
 )
 
 /**
@@ -264,14 +267,14 @@ fun findBubbles(pixels: IntArray, sw: Int, sh: Int, scale: Int, lines: List<Text
 
     // Small closed shapes nobody read: short lines like "…!?" are easily missed on a full page.
     val read = areaOf.toSet()
-    val unread = ArrayList<PixelBox>()
+    val unread = HashMap<Int, PixelBox>()
     for (y in 2 until sh step 5) {
         for (x in 2 until sw step 5) {
             val i = y * sw + x
             if (label[i] != 0) continue
             val id = fill(i)
             val a = small[id - 1]
-            if (id in read || id in edges || sizes[id - 1] < total / 1500 || sizes[id - 1] > total / 16) continue
+            if (id in read || id in edges || sizes[id - 1] < total / 1500 || sizes[id - 1] > total / 8) continue
             if (minOf(a.width, a.height) < 24 || sizes[id - 1] < a.width * a.height * 0.5f) continue
             // Something has to be written in its middle.
             var ink = 0
@@ -283,14 +286,16 @@ fun findBubbles(pixels: IntArray, sw: Int, sh: Int, scale: Int, lines: List<Text
                 }
             }
             if (seen == 0 || ink * 100 !in seen * 2..seen * 45) continue
-            unread += PixelBox(a.left * scale, a.top * scale, a.right * scale, a.bottom * scale)
+            unread[id] = PixelBox(a.left * scale, a.top * scale, a.right * scale, a.bottom * scale)
         }
     }
     return Bubbles(
         IntArray(lines.size) { if (areaOf[it] in areas) areaOf[it] else 0 },
         areaOf,
         areas,
-        unread.sortedByDescending { it.width * it.height }.take(8),
+        unread.entries.sortedByDescending { it.value.width * it.value.height }.take(12).associate { it.key to it.value },
+        InkMap(pixels, label, sw, sh, scale),
+        small.zip(sizes),
     )
 }
 

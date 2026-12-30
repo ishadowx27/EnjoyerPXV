@@ -7,6 +7,8 @@ data class PictureTextBlock(
     val top: Float,
     val right: Float,
     val bottom: Float,
+    /** Color of the lettering ("black", "pink", ...) when it could be told; in comics it often shows who is speaking. */
+    val ink: String? = null,
 )
 
 /** Finds Japanese, Korean or Chinese text in a picture (empty when there is none, or on platforms without it). */

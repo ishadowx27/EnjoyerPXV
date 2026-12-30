@@ -31,3 +31,5 @@ actual fun installUpdate(apk: Path) {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     app.startActivity(intent)
 }
+
+actual val is64BitDevice: Boolean get() = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()

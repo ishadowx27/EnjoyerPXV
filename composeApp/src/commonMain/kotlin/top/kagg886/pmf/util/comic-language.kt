@@ -156,6 +156,8 @@ const val COMIC_RULES =
         "- Keep lines short enough for a speech bubble.\n" +
         "- Use English comic punctuation: \"...\" for pauses and trailing off, \"--\" for interruptions, \"?!\" for shock, " +
         "stutters as \"W-wait\". Keep hearts and music notes.\n" +
+        "- Items may come with the color of their lettering. The same color is the same speaker, and a different color is " +
+        "someone else. Often black (or blue) is a man and pink (or red) a woman; use that for pronouns and voice unless the text says otherwise.\n" +
         "- Keep honorifics such as -san, -chan, -kun, senpai, oppa, noona and gege when used with a name or as an address.\n" +
         "- Leave moans, gasps and sound effects exactly as written, in the original script.\n" +
         "- Never add notes, explanations or romanization.\n" +

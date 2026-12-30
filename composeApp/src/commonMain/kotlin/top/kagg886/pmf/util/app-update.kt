@@ -30,6 +30,9 @@ expect fun openInstallPermissionSettings()
 /** Hands the downloaded update to Android's installer, which asks you to tap Install. */
 expect fun installUpdate(apk: Path)
 
+/** True on devices that run 64-bit apps; the others need the 32-bit file. */
+expect val is64BitDevice: Boolean
+
 /** Downloads a new version inside the app and starts installing it, so nobody has to visit GitHub. */
 object AppUpdater {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

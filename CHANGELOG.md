@@ -2,6 +2,23 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.7.0-beta
+
+**Speech bubbles, rebuilt**
+- **Reads like manga is written:** the app now finds the bubbles, columns and letters in the picture itself, and lays each speech out as a normal line before reading it. Text readers are made for horizontal text and often mixed up vertical columns, which garbled the translation.
+- **Joined bubbles** are separated where their columns start at different heights, stand further apart, or the bubble's outline pinches in.
+- **Text color:** lettering in a different color is a different speaker, even inside one bubble. Gemini AI is also told the colors, so it can use them (often black for men, pink for women) to choose "he" or "she".
+- **Furigana** is left out even when it's squeezed between columns, and small bubbles that were missed are read too.
+- Selecting text yourself works the same way.
+
+**Similar posts: Timeless**
+- **Related to the post:** it now searches by all of the post's telling tags, its title and its description, and ranks results by how alike they are. Before, it used only the first two tags and listed the oldest uploads first.
+- **New posts get matches too:** when there's little to go by, the search widens step by step instead of coming back empty.
+- Scrolling on goes back through the years, with the most popular matches of each.
+
+**Two files per release**
+- **64-bit** for any phone or tablet from about 2017 on, and **32-bit** for older ones. Both need Android 9 or newer. The in-app updater picks the right file by itself.
+
 ## v2.6.0-beta2
 
 **Edit your search**

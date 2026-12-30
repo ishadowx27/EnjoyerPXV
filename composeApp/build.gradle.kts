@@ -322,10 +322,16 @@ android {
         versionName = pkgVersion
 
         manifestPlaceholders["APP_NAME"] = rootProject.name
+    }
 
-        ndk {
-            // Every current Android phone and tablet is arm64; leaving out the x86_64 copies makes the app 40% smaller.
-            abiFilters += "arm64-v8a"
+    // Two files per release: 64-bit for every current phone and tablet, 32-bit for older ones. Each carries only its
+    // own copy of the native parts, which keeps both small.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
     packaging {

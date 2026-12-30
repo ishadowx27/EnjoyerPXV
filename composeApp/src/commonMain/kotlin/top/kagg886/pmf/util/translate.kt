@@ -252,13 +252,25 @@ private fun peel(text: String) = if (EnjoyerConfig.keepSounds) peelSounds(text) 
 
 /**
  * Translates all of a comic page's bubbles together, so the AI can follow who says what. [texts] are in reading order;
- * the answer has one line for each.
+ * the answer has one line for each. [inks] are the lettering's colors, which hint at who is speaking.
  */
-suspend fun translateComicPage(texts: List<String>): List<String> {
+suspend fun translateComicPage(texts: List<String>, inks: List<String?>): List<String> {
     val peeled = texts.map { peel(it) }
     val speech = peeled.indices.filter { peeled[it].speech.isNotBlank() }
     if (speech.isEmpty()) return texts
-    val question = buildJsonArray { speech.forEach { add(peeled[it].speech) } }
+    val colored = speech.any { (inks[it] ?: "black") != "black" }
+    val question = buildJsonArray {
+        for (i in speech) {
+            if (colored) {
+                addJsonObject {
+                    put("text", peeled[i].speech)
+                    inks[i]?.let { put("color", it) }
+                }
+            } else {
+                add(peeled[i].speech)
+            }
+        }
+    }
     val answer = Json.parseToJsonElement(askGemini("$COMIC_RULES\n\n$question", list = true)).jsonArray
     check(answer.size == speech.size) { "mixed up the bubbles" }
     val english = speech.zip(answer).toMap()
