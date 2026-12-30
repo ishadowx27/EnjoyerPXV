@@ -39,6 +39,11 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease
+      # The build drops library code nothing calls. This shows what's left, to keep the licenses list honest.
+      - name: Show which packages are in the app
+        run: |
+          grep -oE '\b(androidx|co|com|dev|io|javax|kotlin|kotlinx|me|moe|okhttp3|okio|org|top|coil3|arrow|korlibs)(\.[a-z][A-Za-z0-9_]*){1,4}\.[A-Z]' \
+            composeApp/build/outputs/mapping/release/mapping.txt | sed 's/\.[A-Z]$//' | sort | uniq -c
       - name: Rename apk
         run: |
           cd composeApp/build/outputs/apk/release
