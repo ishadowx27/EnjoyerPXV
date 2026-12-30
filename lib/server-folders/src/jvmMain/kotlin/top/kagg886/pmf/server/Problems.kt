@@ -31,6 +31,9 @@ internal fun explain(error: Throwable, address: ServerAddress): ServerProblem {
 
         NtStatus.STATUS_BAD_NETWORK_NAME in statuses -> "There's no shared folder with that name"
 
+        NtStatus.STATUS_OBJECT_PATH_NOT_FOUND in statuses || NtStatus.STATUS_OBJECT_NAME_NOT_FOUND in statuses || "No such file" in words ->
+            "That folder isn't on the server any more"
+
         NtStatus.STATUS_DISK_FULL in statuses -> "The server's disk is full"
 
         "HostKey has been changed" in words || ("host key" in words.lowercase() && "changed" in words) ->

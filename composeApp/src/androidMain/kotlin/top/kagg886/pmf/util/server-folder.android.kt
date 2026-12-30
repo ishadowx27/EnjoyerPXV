@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import co.touchlab.kermit.Logger
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -71,7 +72,7 @@ actual fun openPassword(sealed: String): String {
         val bytes = Base64.decode(sealed, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(CIPHER).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_BYTES)) }
         cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES).decodeToString()
-    }.onFailure { logger.w(it) { "a server password can't be read any more" } }.getOrDefault("")
+    }.onFailure { Logger.withTag("SavedServers").w(it) { "a server password can't be read any more" } }.getOrDefault("")
 }
 
 private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
