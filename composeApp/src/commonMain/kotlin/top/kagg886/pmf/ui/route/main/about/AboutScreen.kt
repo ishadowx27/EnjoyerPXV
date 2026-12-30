@@ -183,6 +183,8 @@ private val FAMILIES = listOf(
     "com.google.firebase" to ("Firebase" to "https://github.com/firebase/firebase-android-sdk"),
     "com.squareup.okhttp3" to ("OkHttp" to "https://github.com/square/okhttp"),
     "com.squareup.okio" to ("Okio" to "https://github.com/square/okio"),
+    "commons-" to ("Apache Commons" to "https://commons.apache.org"),
+    "org.apache.commons" to ("Apache Commons" to "https://commons.apache.org"),
     "io.coil-kt" to ("Coil" to "https://github.com/coil-kt/coil"),
     "io.ktor" to ("Ktor" to "https://github.com/ktorio/ktor"),
     "me.saket.telephoto" to ("Telephoto" to "https://github.com/saket/telephoto"),

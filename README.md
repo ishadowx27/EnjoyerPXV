@@ -74,6 +74,8 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Similar posts → your own words**: type a word or tag at the top to see only posts that have it in their tags, title or description. On a clown picture, add "male" to see only male clowns. English words also find their Japanese tags, you can add several, and it works in both Recent and Timeless.
 
+**Save to a server**: pictures can go straight to a folder on a NAS, a Windows PC, ZimaOS or any other server, over SMB, SFTP (SSH) or FTP. Tap a save folder in Settings → Downloads, then **Add a server**. Passwords are stored encrypted on the phone.
+
 **Edit a search**: tap the pencil (or the title) at the top of the search results to change, add or delete tags, then search again.
 
 **Data saver** (**Settings → Browsing & gallery**): pictures in posts load at pixiv's smallest full size (about 540 px) and small previews as small squares, using less mobile data and memory. The full-screen view and downloads still use the originals. Text in small pictures is harder to read, so the automatic translation of text in pictures may find less with Data saver on.

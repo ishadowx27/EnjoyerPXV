@@ -2,6 +2,23 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.8.1-beta
+
+**Save to a server**
+- **SMB, SFTP (SSH) and FTP:** pictures, GIFs, galleries and downloads can go straight to a folder on a NAS, a Windows PC, ZimaOS or any other server. Tap a save folder in Settings → Downloads or Permissions, then **Add a server**.
+- **Browse and pick:** log in, walk through the server's folders, make a new one if you like, and tap **Save here**. The app writes a small test file first, so a folder that can't be written to is noticed right away.
+- **Clear messages:** a wrong password, a server that's off or a full disk is said in plain words.
+- **Safe:** passwords are encrypted with a key that never leaves the phone, an SSH server has to show the same key every time, and a picture only gets its name once all of it has arrived.
+- On Android 17 and newer, the phone asks for permission to reach devices on your network. It's only asked when you use a server.
+
+**Other file apps**
+- If another app on the phone can pick folders, it's offered next to Android's own picker.
+
+**Fixed**
+- Picking another download folder now works right away instead of after a restart.
+- A ZIP that couldn't be finished is removed, so it isn't taken for a complete one the next time.
+- A download folder that stops working shows a message instead of closing the app.
+
 ## v2.8.0
 
 **Similar posts: narrow it down**

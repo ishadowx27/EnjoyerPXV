@@ -272,7 +272,8 @@ aboutLibraries {
         exclusionPatterns.add(
             Pattern.compile(
                 "androidx\\.(autofill|cursoradapter|documentfile|drawerlayout|loader|resourceinspection|vectordrawable|viewpager):.*" +
-                    "|com\\.fleeksoft\\.io:.*|com\\.google\\.guava:.*|dev\\.drewhamilton\\.poko:.*|org\\.jspecify:.*" +
+                    "|com\\.fleeksoft\\.io:.*|com\\.google\\.guava:(listenablefuture|failureaccess).*|com\\.google\\.(errorprone|j2objc|code\\.findbugs):.*" +
+                    "|org\\.(checkerframework|codehaus\\.mojo)[.:].*|dev\\.drewhamilton\\.poko:.*|org\\.jspecify:.*" +
                     "|org\\.jetbrains:annotations.*|org\\.jetbrains\\.kotlin:kotlin-test.*",
             ),
         )
