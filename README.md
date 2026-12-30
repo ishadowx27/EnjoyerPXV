@@ -70,7 +70,9 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Save a picture from a post**: hold the picture (in the post or the full-screen view). It saves the original (GIF for ugoira). Holding a *preview* opens the menu above instead.
 
-**Similar posts → Timeless**: posts about the same thing from any year. It searches by the post's tags, title and description, puts the closest matches first, then goes back year by year. It works for brand-new posts too.
+**Similar posts → Timeless**: posts about the same thing from any year. It works out what the post is about from its tags (special ones count more than common ones), title and description, shows only close matches with the closest first, then goes back year by year. It works for brand-new posts too.
+
+**Similar posts → your own words**: type a word or tag at the top to see only posts that have it in their tags, title or description. On a clown picture, add "male" to see only male clowns. English words also find their Japanese tags, you can add several, and it works in both Recent and Timeless.
 
 **Edit a search**: tap the pencil (or the title) at the top of the search results to change, add or delete tags, then search again.
 

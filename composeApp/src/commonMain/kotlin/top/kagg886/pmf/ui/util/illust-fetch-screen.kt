@@ -59,14 +59,14 @@ import top.kagg886.pmf.util.rememberQuickSave
 import top.kagg886.pmf.util.stringResource
 
 @Composable
-fun IllustFetchScreen(model: IllustFetchViewModel) {
+fun IllustFetchScreen(model: IllustFetchViewModel, emptyText: String? = null) {
     val state by model.collectAsState()
-    IllustFetchContent0(state, model)
+    IllustFetchContent0(state, model, emptyText)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchViewModel) {
+private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchViewModel, emptyText: String?) {
     val scope = rememberCoroutineScope()
     val quickSave = rememberQuickSave()
     val data = model.data.collectAsLazyPagingItems()
@@ -101,7 +101,7 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                     .fillMaxSize(),
             ) {
                 if (data.itemCount == 0 && data.loadState.isIdle) {
-                    ErrorPage(text = stringResource(Res.string.page_is_empty)) {
+                    ErrorPage(text = emptyText ?: stringResource(Res.string.page_is_empty)) {
                         data.retry()
                     }
                     return@PullToRefreshBox

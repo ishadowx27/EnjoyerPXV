@@ -2,6 +2,23 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.8.0
+
+**Similar posts: narrow it down**
+- **Your own words:** type a word or tag at the top of Similar posts, and only posts that have it in their tags, title or description are shown. On a clown picture, add "male" to see only male clowns.
+- **Works in Recent and Timeless.** Add several words to narrow it further; tap one to remove it.
+- **English is fine:** the app also looks for the word's Japanese tags. Whole words only, so "male" doesn't bring up "female".
+
+**Timeless: closer to the post**
+- **Special tags count more:** a character or subject says more about a post than a tag that's on thousands of others. Before, sharing one common tag was enough.
+- **Searches for tags together,** and uses the tags of the posts pixiv relates to it to see what the post is really about.
+- **Only close matches** are shown, the closest first. It loosens up only when there are too few.
+
+**From the 2.7 betas**
+- **Speech bubbles rebuilt:** joined bubbles are separated, vertical text is read in the right order, and a different text color is a different speaker.
+- **Two files per release:** 64-bit, and 32-bit for older devices.
+- **Shorter licenses list,** with only what's in the app.
+
 ## v2.7.0-beta3
 
 **Shorter licenses list** (Settings → About & licenses)

@@ -343,6 +343,17 @@ suspend fun translateToEnglish(text: String): String {
     throw IllegalStateException(problems.joinToString("; "))
 }
 
+/** A word's Japanese translation, for searching pixiv; null when Google can't be reached. */
+suspend fun japaneseFor(word: String): String? = runCatching {
+    val body = getText("https://clients5.google.com/translate_a/t") {
+        parameter("client", "dict-chrome-ex")
+        parameter("sl", "auto")
+        parameter("tl", "ja")
+        parameter("q", word)
+    }
+    Json.parseToJsonElement(body).firstString()
+}.getOrNull()
+
 /** Translations made while the app runs, so switching back and forth is instant. */
 private val translationCache = HashMap<String, String>()
 
