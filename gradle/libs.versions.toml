@@ -5,11 +5,15 @@ agp = "9.2.1"
 androidx-documentfile = "1.6"
 androidx-lifecycle = "2.10.0"
 arrow = "2.2.3"
+bouncycastle = "1.84"
 chip-textfield = "0.7.2-alpha01"
 coil = "3.5.0"
+commonsNet = "3.11.1"
 compose-multiplatform = "1.12.0-beta01"
 compose-settings = "3.1.0"
+dcerpc = "0.12.13"
 filekitCompose = "0.13.0"
+jsch = "2.28.2"
 kermit = "2.1.0"
 koin = "4.2.2"
 korlibsIo = "6.0.2"
@@ -26,6 +30,7 @@ orbit = "11.0.0"
 paging = "3.5.0"
 pixko = "2.11"
 room = "3.0.0"
+smbj = "0.14.0"
 sqliteBundled = "2.6.2"
 telephoto = "0.19.0"
 versionCatalogUpdate = "1.1.0"
@@ -46,11 +51,13 @@ androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref =
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqliteBundled" }
 arrow-fx-coroutines = { module = "io.arrow-kt:arrow-fx-coroutines" }
 arrow-stack = { module = "io.arrow-kt:arrow-stack", version.ref = "arrow" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 chip-textfield = { module = "io.github.dokar3:chiptextfield-m3", version.ref = "chip-textfield" }
 coil-bom = { module = "io.coil-kt.coil3:coil-bom", version.ref = "coil" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose" }
 coil-gif = { module = "io.coil-kt.coil3:coil-gif" }
 coil-network = { module = "io.coil-kt.coil3:coil-network-ktor3" }
+commons-net = { module = "commons-net:commons-net", version.ref = "commonsNet" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-material-icons-core = "org.jetbrains.compose.material:material-icons-core:1.7.3"
@@ -61,8 +68,10 @@ compose-settings-extended = { module = "com.github.alorma.compose-settings:ui-ti
 compose-settings-ui = { module = "com.github.alorma.compose-settings:ui-tiles", version.ref = "compose-settings" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
+dcerpc = { module = "com.rapid7.client:dcerpc", version.ref = "dcerpc" }
 filekit-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekitCompose" }
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekitCompose" }
+jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 koin-compose-navigation3 = { module = "io.insert-koin:koin-compose-navigation3", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
@@ -87,6 +96,7 @@ okhttp-dnsoverhttps = { module = "com.squareup.okhttp3:okhttp-dnsoverhttps", ver
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 orbit-core = { module = "org.orbit-mvi:orbit-compose", version.ref = "orbit" }
 pixko = { module = "top.kagg886:pixko", version.ref = "pixko" }
+smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
 telephoto-zoomable = { module = "me.saket.telephoto:zoomable", version.ref = "telephoto" }
 wvbridge-core = { module = "top.kagg886.wvbridge:core", version.ref = "wvbridge-common" }
 wvbridge-platform-linux = { module = "top.kagg886.wvbridge:platform-linux", version.ref = "wvbridge-platform" }
