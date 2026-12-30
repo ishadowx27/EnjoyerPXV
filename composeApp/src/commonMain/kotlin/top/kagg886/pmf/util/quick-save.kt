@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +40,6 @@ import top.kagg886.pmf.backend.AppConfig
 import top.kagg886.pmf.backend.pixiv.PixivConfig
 import top.kagg886.pmf.backend.useTempDir
 import top.kagg886.pmf.backend.useTempFile
-import top.kagg886.pmf.ui.route.main.setting.getDownloadRootPath
 
 /**
  * One-tap saving of the original upload of a work, straight into a folder that is picked once and then remembered.
@@ -68,14 +68,20 @@ object QuickSave : KoinComponent {
 
     /** Lets the user pick a new save folder and remembers it. Returns false if they cancelled. */
     suspend fun chooseFolder(): Boolean {
-        val uri = getDownloadRootPath() ?: return false
+        val uri = FolderChooser.choose() ?: return false
         AppConfig.quickSaveUri = uri
         return true
     }
 
     private suspend fun folder(): FileSystem? {
         val remembered = AppConfig.quickSaveUri
-        if (remembered.isNotEmpty() && !AppConfig.quickSaveAlwaysAsk) {
+        if (SavedServers.find(remembered) != null && !AppConfig.quickSaveAlwaysAsk) {
+            // A server that's off for a moment is no reason to pick another folder; the error says what's wrong.
+            return withContext(Dispatchers.IO) {
+                folderFileSystem(remembered).also { check(it.exists("/".toPath())) { "${folderLabel(remembered)} isn't there any more" } }
+            }
+        }
+        if (remembered.isNotEmpty() && !SavedServers.isServer(remembered) && !AppConfig.quickSaveAlwaysAsk) {
             val fs = withContext(Dispatchers.IO) {
                 runCatching { safFileSystem(remembered).takeIf { it.exists("/".toPath()) } }.getOrNull()
             }
@@ -83,12 +89,19 @@ object QuickSave : KoinComponent {
             logger.w("quick save folder is not usable any more, asking again: $remembered")
         }
         if (!chooseFolder()) return null
-        return safFileSystem(AppConfig.quickSaveUri)
+        return folderFileSystem(AppConfig.quickSaveUri)
     }
 
     /** Saves [page] of [illust], or the whole gallery as [mode] when [page] is null. Ugoira are saved as a GIF. */
     suspend fun save(illust: Illust, page: Int? = null, mode: GalleryMode = GalleryMode.FOLDER): Result {
-        val fs = folder() ?: return Result.NoFolder
+        val fs = try {
+            folder() ?: return Result.NoFolder
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "the save folder can't be used" }
+            return Result.Failed(e)
+        }
         return withContext(Dispatchers.IO) {
             runCatching {
                 when {
@@ -133,8 +146,14 @@ object QuickSave : KoinComponent {
             GalleryMode.ZIP -> {
                 val zip = "$name.zip".toPath()
                 if (fs.exists(zip)) return Result.Saved(0, 1, "$name.zip")
-                ZipWriter(fs.sink(zip).buffer()).use { writer ->
-                    urls.forEachIndexed { i, url -> writer.add(pageName(illust, i, url), net.get(url).bodyAsBytes()) }
+                try {
+                    ZipWriter(fs.sink(zip).buffer()).use { writer ->
+                        urls.forEachIndexed { i, url -> writer.add(pageName(illust, i, url), net.get(url).bodyAsBytes()) }
+                    }
+                } catch (e: Exception) {
+                    // Half a ZIP would look finished the next time.
+                    runCatching { fs.delete(zip) }
+                    throw e
                 }
                 Result.Saved(urls.size, 0, "$name.zip")
             }

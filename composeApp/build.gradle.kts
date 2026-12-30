@@ -242,6 +242,8 @@ kotlin {
             implementation(libs.okhttp.dnsoverhttps)
             implementation(libs.coil.gif)
             implementation(libs.androidx.documentfile)
+            // Saving to SMB, SFTP and FTP servers.
+            implementation(project(":lib:server-folders"))
             // On-device translation (Translate buttons on descriptions and comments).
             implementation("com.google.mlkit:translate:17.0.3")
             implementation("com.google.mlkit:language-id:17.0.6")
@@ -345,7 +347,12 @@ android {
     }
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/{AL2.0,LGPL2.1,DEPENDENCIES}"
+            // The server libraries bring notices with the same names; About lists every license.
+            excludes += "/META-INF/{LICENSE*,NOTICE*}"
+            excludes += "/META-INF/versions/**"
+            // Tables for signatures that aren't used.
+            excludes += "/org/bouncycastle/**"
         }
     }
     buildTypes {

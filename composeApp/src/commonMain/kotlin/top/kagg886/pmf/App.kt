@@ -116,6 +116,7 @@ import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.component.DownloadChoiceDialog
 import top.kagg886.pmf.ui.component.ShortSnackbarHost
 import top.kagg886.pmf.ui.component.dialog.CheckUpdateDialog
+import top.kagg886.pmf.ui.component.dialog.FolderChooserDialog
 import top.kagg886.pmf.ui.route.login.v2.LoginRoute
 import top.kagg886.pmf.ui.route.login.v2.LoginScreen
 import top.kagg886.pmf.ui.route.login.v2.LoginScreenViewModel
@@ -316,6 +317,8 @@ fun App(start: NavKey = WelcomeRoute) {
             ) {
                 // The ZIP / folder pop-up for downloading a whole gallery, available on every screen.
                 DownloadChoiceDialog()
+                // Where to save: this phone, another file app, or a server.
+                FolderChooserDialog()
                 val stack = rememberNavBackStack(config, start)
                 DisposableEffect(stack) {
                     RootBackStack.current = stack

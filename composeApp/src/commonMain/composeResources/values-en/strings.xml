@@ -87,7 +87,7 @@
     <string name="download_path_current">Current path: %1$s</string>
     <string name="download_path_not_set">Download path not set, tap here to select</string>
     <string name="download_root_not_set">Download root path not set. Please go to settings to set it.</string>
-    <string name="download_root_permission_revoked">Download root path permission revoked. Please go to settings to set it.</string>
+    <string name="download_root_permission_revoked">The download folder can\'t be opened. If it\'s on a server, check that it\'s on and you\'re on the same network; otherwise pick the folder again in Settings.</string>
     <string name="download_started">Download started. Go to downloads page?</string>
     <string name="download_success">Downloaded</string>
     <string name="download_theme">Download Theme</string>

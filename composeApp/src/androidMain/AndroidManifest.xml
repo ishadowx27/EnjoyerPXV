@@ -2,11 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 17 and newer: saving to a server on your own network. Only asked for when you add one. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
     <!-- Lets EnjoyerPXV offer to remove its old pre-3.0.7 copy. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
         <package android:name="top.kagg886.pmf.tony"/>
+        <!-- File apps that can pick a folder. -->
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/>
+        </intent>
     </queries>
 
     <application

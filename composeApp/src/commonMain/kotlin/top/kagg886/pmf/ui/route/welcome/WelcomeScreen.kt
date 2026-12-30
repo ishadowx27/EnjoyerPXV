@@ -75,7 +75,6 @@ import top.kagg886.pmf.ui.component.icon.LightMode
 import top.kagg886.pmf.ui.component.icon.SystemSuggest
 import top.kagg886.pmf.ui.route.login.v2.LoginRoute
 import top.kagg886.pmf.ui.route.main.recommend.RecommendRoute
-import top.kagg886.pmf.ui.route.main.setting.getDownloadRootPath
 import top.kagg886.pmf.ui.route.welcome.WelcomeViewState.ConfigureSetting.DOWNLOAD
 import top.kagg886.pmf.ui.route.welcome.WelcomeViewState.ConfigureSetting.FINISH
 import top.kagg886.pmf.ui.route.welcome.WelcomeViewState.ConfigureSetting.LANGUAGE
@@ -85,7 +84,9 @@ import top.kagg886.pmf.ui.route.welcome.WelcomeViewState.ConfigureSetting.WELCOM
 import top.kagg886.pmf.ui.util.useWideScreenMode
 import top.kagg886.pmf.ui.util.withLink
 import top.kagg886.pmf.util.ComposeI18N
+import top.kagg886.pmf.util.FolderChooser
 import top.kagg886.pmf.util.SerializedTheme
+import top.kagg886.pmf.util.folderLabel
 import top.kagg886.pmf.util.getString
 import top.kagg886.pmf.util.stringResource
 
@@ -510,7 +511,7 @@ private fun DownloadSettingsContent() {
         downloadTips = if (downloadUri.isEmpty()) {
             getString(Res.string.download_path_not_set)
         } else {
-            getString(Res.string.download_path_current, downloadUri)
+            getString(Res.string.download_path_current, folderLabel(downloadUri))
         }
     }
 
@@ -542,7 +543,7 @@ private fun DownloadSettingsContent() {
             Button(
                 onClick = {
                     scope.launch {
-                        getDownloadRootPath()?.let {
+                        runCatching { FolderChooser.choose() }.getOrNull()?.let {
                             downloadUri = it
                         }
                     }

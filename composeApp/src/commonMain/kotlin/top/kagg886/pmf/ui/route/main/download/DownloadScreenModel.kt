@@ -72,10 +72,11 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
 
     private var internalSystem = lazy {
         // make it lazy to upgrade.
-        safFileSystem(AppConfig.downloadUri)
+        folderFileSystem(AppConfig.downloadUri)
     }
 
-    private val system by internalSystem
+    // Looked up every time, so a newly picked folder is used right away.
+    private val system get() = internalSystem.value
 
     private fun DownloadItem.downloadRootPath(): Path = when (meta) {
         DownloadItemType.ILLUST -> id.toString()
@@ -141,7 +142,7 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
 
     fun setSAFSystem(uri: String) {
         internalSystem = lazy {
-            safFileSystem(uri)
+            folderFileSystem(uri)
         }
     }
 
@@ -154,7 +155,7 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
 
     @OptIn(OrbitExperimental::class)
     fun startIllustDownload(illust: Illust): Job? {
-        if (illust.id.toLong() in jobs.keys) {
+        if (jobs[illust.id.toLong()]?.isActive == true) {
             intent {
                 postSideEffect(
                     DownloadScreenSideEffect.Toast(
@@ -311,7 +312,7 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
 
     @OptIn(OrbitExperimental::class, ExperimentalNovelParserAPI::class)
     fun startNovelDownload(novel: top.kagg886.pixko.module.novel.Novel): Job? {
-        if (novel.id.toLong() in jobs.keys) {
+        if (jobs[novel.id.toLong()]?.isActive == true) {
             intent {
                 postSideEffect(
                     DownloadScreenSideEffect.Toast(
@@ -673,7 +674,16 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
     }
 
     override val container: Container<DownloadScreenState, DownloadScreenSideEffect> =
-        container(DownloadScreenState.Loading(null, "", false)) {
+        container(
+            initialState = DownloadScreenState.Loading(null, "", false),
+            buildSettings = {
+                // A server can go away at any moment; say so instead of crashing.
+                exceptionHandler = CoroutineExceptionHandler { _, error ->
+                    logger.e(error) { "the download folder can't be used" }
+                    intent { postSideEffect(DownloadScreenSideEffect.Toast("Download failed: ${error.message}", false)) }
+                }
+            },
+        ) {
             database.downloadDAO().reset()
             search().join()
         }

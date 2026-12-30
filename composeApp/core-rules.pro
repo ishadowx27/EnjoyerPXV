@@ -44,3 +44,24 @@
 -keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
 -dontwarn com.google.mlkit.**
 -dontwarn com.google.android.gms.internal.mlkit_**
+
+# Server folders. smbj's parts find each other through annotations, JSch loads its encryption by name.
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature,InnerClasses,EnclosingMethod
+-keep class net.engio.mbassy.** { *; }
+-keepclassmembers class com.hierynomus.** {
+    @net.engio.mbassy.listener.Handler *;
+}
+-keep class com.jcraft.jsch.** { *; }
+-dontwarn com.hierynomus.**
+-dontwarn com.jcraft.jsch.**
+-dontwarn com.rapid7.**
+-dontwarn net.engio.mbassy.**
+-dontwarn org.apache.commons.net.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.el.**
+-dontwarn javax.naming.**
+-dontwarn javax.security.auth.**
+-dontwarn com.sun.**
+-dontwarn org.newsclub.**
+-dontwarn org.apache.logging.log4j.**

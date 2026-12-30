@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import top.kagg886.pmf.LocalNavBackStack
 import top.kagg886.pmf.backend.AppConfig
+import top.kagg886.pmf.ui.component.FolderIcon
 import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.component.icon.DarkMode
 import top.kagg886.pmf.ui.component.icon.Download
@@ -49,7 +50,11 @@ import top.kagg886.pmf.ui.component.settings.SettingsGroup
 import top.kagg886.pmf.ui.route.main.about.AboutRoute
 import top.kagg886.pmf.util.QuickSave
 import top.kagg886.pmf.util.TranslateIcon
+import top.kagg886.pmf.util.askForLocalNetwork
 import top.kagg886.pmf.util.canInstallUpdates
+import top.kagg886.pmf.util.folderLabel
+import top.kagg886.pmf.util.localNetworkAllowed
+import top.kagg886.pmf.util.openAppSettings
 import top.kagg886.pmf.util.openInstallPermissionSettings
 
 /** The settings categories, in the order they're listed. */
@@ -186,7 +191,7 @@ private fun PermissionsSettings() {
                     if (folder.isNullOrBlank()) {
                         "No folder allowed yet: tap to pick the folder for one-tap saves"
                     } else {
-                        "Allowed: one-tap saves go to the folder you picked. Tap to pick another"
+                        "One-tap saves go to ${folderLabel(folder)}. Tap to pick another: this phone, another file app, or a server"
                     },
                 )
             },
@@ -197,6 +202,20 @@ private fun PermissionsSettings() {
                 scope.launch {
                     runCatching { QuickSave.chooseFolder() }
                     picking = false
+                    tick++
+                }
+            },
+        )
+        val network = remember(tick) { localNetworkAllowed }
+        SettingsMenuLink(
+            title = { Text("Devices on your network") },
+            subtitle = {
+                Text(if (network) "Allowed: pictures can be saved to a server at home" else "Not allowed yet: tap to allow, to save to a server at home")
+            },
+            icon = { Icon(FolderIcon, contentDescription = null) },
+            onClick = {
+                scope.launch {
+                    if (!askForLocalNetwork()) openAppSettings()
                     tick++
                 }
             },

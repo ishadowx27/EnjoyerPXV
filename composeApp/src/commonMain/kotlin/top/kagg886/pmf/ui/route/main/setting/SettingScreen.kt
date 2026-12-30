@@ -72,10 +72,12 @@ import top.kagg886.pmf.ui.util.globalViewModel
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
 import top.kagg886.pmf.ui.util.withLink
 import top.kagg886.pmf.util.ComposeI18N
+import top.kagg886.pmf.util.FolderChooser
 import top.kagg886.pmf.util.QuickSave
 import top.kagg886.pmf.util.SerializedTheme
 import top.kagg886.pmf.util.b
 import top.kagg886.pmf.util.deleteRecursively
+import top.kagg886.pmf.util.folderLabel
 import top.kagg886.pmf.util.getString
 import top.kagg886.pmf.util.mb
 import top.kagg886.pmf.util.setText
@@ -478,13 +480,18 @@ internal fun DownloadSettings() {
             title = { Text(stringResource(Res.string.settings_download_path)) },
             enabled = platform !is Platform.Apple,
             subtitle = {
-                Text(stringResource(if (platform is Platform.Apple) Res.string.settings_download_path_not_supported else Res.string.settings_download_path_desc))
+                Text(
+                    when {
+                        platform is Platform.Apple -> stringResource(Res.string.settings_download_path_not_supported)
+                        uri.isEmpty() -> stringResource(Res.string.settings_download_path_desc)
+                        else -> folderLabel(uri)
+                    },
+                )
             },
             onClick = {
                 scope.launch {
-                    getDownloadRootPath()?.let {
-                        uri = it
-                    }
+                    // A server removed in there takes its folder with it.
+                    uri = runCatching { FolderChooser.choose() }.getOrNull() ?: AppConfig.downloadUri
                 }
             },
         )
@@ -495,11 +502,12 @@ internal fun DownloadSettings() {
             title = { Text("One-tap save folder") },
             enabled = platform !is Platform.Apple,
             subtitle = {
-                Text(if (quickSaveUri.isEmpty()) "Not chosen yet (you'll be asked on the first save)" else "Remembered. Tap to change")
+                Text(if (quickSaveUri.isEmpty()) "Not chosen yet (you'll be asked on the first save)" else "${folderLabel(quickSaveUri)}. Tap to change: this phone, another file app, or a server (SMB, SFTP, FTP)")
             },
             onClick = {
                 scope.launch {
-                    if (QuickSave.chooseFolder()) quickSaveUri = AppConfig.quickSaveUri
+                    runCatching { QuickSave.chooseFolder() }
+                    quickSaveUri = AppConfig.quickSaveUri
                 }
             },
         )

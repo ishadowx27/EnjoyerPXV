@@ -80,7 +80,7 @@ internal class SftpConnection(private val address: ServerAddress) : ServerConnec
         override fun check(host: String, key: ByteArray): Int {
             val print = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(key))
             if (address.hostKey.isNotEmpty() && address.hostKey != print) return HostKeyRepository.CHANGED
-            hostKey = print
+            this@SftpConnection.hostKey = print
             return HostKeyRepository.OK
         }
 

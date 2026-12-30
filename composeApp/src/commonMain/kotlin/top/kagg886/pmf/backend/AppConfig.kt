@@ -50,6 +50,9 @@ object AppConfig : Settings by SystemConfig.getConfig("app") {
 
     // One-tap save: the folder is picked once and remembered here.
     var quickSaveUri by string("quick_save_uri", "")
+
+    // Servers pictures can be saved to (util/server-folder.kt); passwords are encrypted.
+    var savedServers by string("saved_servers", "[]")
     var quickSaveAlwaysAsk by boolean("quick_save_always_ask", false)
 
     var watchLaterRemoveDaysBefore by int("water_later_remove_days_before", 0)
