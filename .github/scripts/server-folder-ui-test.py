@@ -26,6 +26,14 @@ def nodes():
         x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
         if text:
             found.append((text, (x1 + x2) // 2, (y1 + y2) // 2))
+    # The emulator is slow, and its own apps complain about it.
+    if any("isn't responding" in n[0] or "isn&#39;t responding" in n[0] or "keeps stopping" in n[0] for n in found):
+        if not any("EnjoyerPXV" in n[0] for n in found):
+            for text, x, y in found:
+                if text in ("Wait", "Close app"):
+                    adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(2)
+            return nodes()
     return found
 
 
@@ -68,6 +76,7 @@ print("ABIs:", adb("shell", "getprop", "ro.product.cpu.abilist").strip(), "SDK",
 for ime in adb("shell", "ime", "list", "-s").split():
     adb("shell", "ime", "disable", ime)
 print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True))
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 adb("logcat", "-c")
 adb("shell", "am", "start", "-n", f"{APP}/top.kagg886.pmf.MainActivity")
 
