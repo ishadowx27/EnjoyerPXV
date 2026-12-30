@@ -3,6 +3,7 @@ package top.kagg886.pmf.ui.component.dialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -110,10 +112,30 @@ fun FolderChooserDialog() {
     }
 }
 
+/** A dialog's content that scrolls, with what's going on (or went wrong) always in view below it. */
+@Composable
+private fun WithState(work: Work, spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Column(
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
+        WorkState(work)
+    }
+}
+
 @Composable
 private fun WorkState(work: Work) {
     if (work.busy) CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp))
-    work.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+    work.problem?.let {
+        Text(
+            text = it,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
 }
 
 @Composable
@@ -140,7 +162,7 @@ private fun StartStep(work: Work, go: (Step) -> Unit) {
         onDismissRequest = FolderChooser::cancel,
         title = { Text("Where should pictures go?") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            WithState(work) {
                 Choice(Icons.Default.Phone, "This phone", "A folder on the phone or its memory card", FolderChooser::onPhone)
                 if (otherApps) {
                     Choice(Icons.Default.Share, "Another file app", "Pick the folder with a file app you've installed", FolderChooser::withOtherApp)
@@ -162,7 +184,6 @@ private fun StartStep(work: Work, go: (Step) -> Unit) {
                     }
                 }
                 Choice(Icons.Default.Add, "Add a server", "SMB, SFTP (SSH) or FTP", { go(Step.Login(null)) })
-                WorkState(work)
             }
         },
         confirmButton = { TextButton(onClick = FolderChooser::cancel) { Text("Cancel") } },
@@ -227,7 +248,7 @@ private fun LoginStep(server: SavedServer?, work: Work, go: (Step) -> Unit) {
         onDismissRequest = { go(Step.Start) },
         title = { Text(if (server == null) "Add a server" else "Change ${server.name}") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WithState(work, spacing = 8.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (choice in ServerKind.entries) {
                         FilterChip(selected = kind == choice, onClick = { kind = choice }, label = { Text(choice.title) })
@@ -247,7 +268,6 @@ private fun LoginStep(server: SavedServer?, work: Work, go: (Step) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Field("Name (optional)", name, "How it's listed here") { name = it }
-                WorkState(work)
             }
         },
         confirmButton = {
@@ -284,7 +304,7 @@ private fun BrowseStep(step: Step.Browse, work: Work, go: (Step) -> Unit) {
         text = {
             Column {
                 Text("/$here", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 320.dp)) {
                     if (here.isNotEmpty()) {
                         item { FolderRow("..  (one folder up)", enabled = !work.busy) { open(here.substringBeforeLast('/', "")) } }
                     }
