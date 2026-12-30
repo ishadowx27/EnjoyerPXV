@@ -2,6 +2,14 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.7.0-beta3
+
+**Shorter licenses list** (Settings → About & licenses)
+- Libraries whose code isn't in the app are gone from the list.
+- What's left is one short line each: the name, which opens its page, and the license, which opens the license. Parts of the same project share one line.
+
+Also has everything in 2.7.0 beta and beta 2 (see below).
+
 ## v2.7.0-beta2
 
 Everything in 2.7.0 beta (see below), plus:

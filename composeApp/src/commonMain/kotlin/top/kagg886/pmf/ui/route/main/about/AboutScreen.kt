@@ -3,7 +3,6 @@ package top.kagg886.pmf.ui.route.main.about
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,10 +16,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -32,10 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.mikepenz.aboutlibraries.Libs
+import com.mikepenz.aboutlibraries.entity.License
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.painterResource
@@ -56,9 +53,7 @@ fun AboutScreen() {
         Res.readBytes("files/aboutlibraries.json").decodeToString()
     }
 
-    val lib = remember(libraries) {
-        libraries ?: Libs(emptyList(), emptySet())
-    }
+    val credits = remember(libraries) { libraries?.let(::creditsOf).orEmpty() }
 
     CollapsableTopAppBarScaffold(
         modifier = Modifier.fillMaxSize(),
@@ -142,42 +137,64 @@ fun AboutScreen() {
                     )
                 }
             }
-            items(lib.libraries) {
+            items(credits) { credit ->
                 val uri = LocalUriHandler.current
-                OutlinedCard(
-                    Modifier.fillMaxWidth().padding(8.dp).clickable {
-                        it.website?.let { u -> uri.openUri(u) }
-                    },
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(enabled = credit.website != null) { credit.website?.let { uri.openUri(it) } }
+                        .padding(horizontal = 16.dp),
                 ) {
-                    ListItem(
-                        headlineContent = {
-                            Text(it.name)
-                        },
-                        supportingContent = {
-                            Text(
-                                text = it.description?.ifBlank { "No Descriptions." } ?: "No Descriptions.",
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        trailingContent = {
-                            it.artifactVersion?.let { u -> Text(u) }
-                        },
+                    Text(
+                        text = credit.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
                     )
-                    FlowRow(
-                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
-                    ) {
-                        for (i in it.licenses) {
-                            AssistChip(
-                                onClick = {},
-                                label = {
-                                    Text(i.name)
-                                },
-                            )
-                        }
+                    for (license in credit.licenses) {
+                        Text(
+                            text = license.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clickable(enabled = license.url != null) { license.url?.let { uri.openUri(it) } }
+                                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
+                        )
                     }
                 }
             }
         }
     }
 }
+
+/** One line of the list: a library, or several by the same makers under the same license. */
+private class Credit(val name: String, val website: String?, val licenses: List<License>)
+
+/** Libraries made of many parts, by the start of their ID; they'd fill the list otherwise. The first match counts. */
+private val FAMILIES = listOf(
+    "androidx." to ("Android Jetpack" to "https://developer.android.com/jetpack"),
+    "org.jetbrains.compose" to ("Compose Multiplatform" to "https://github.com/JetBrains/compose-multiplatform"),
+    "org.jetbrains.androidx" to ("Compose Multiplatform" to "https://github.com/JetBrains/compose-multiplatform"),
+    "org.jetbrains.kotlin" to ("Kotlin" to "https://github.com/JetBrains/kotlin"),
+    "com.google.mlkit" to ("Google ML Kit" to "https://developers.google.com/ml-kit"),
+    "com.google.android.gms:play-services-mlkit" to ("Google ML Kit" to "https://developers.google.com/ml-kit"),
+    "com.google.android.gms" to ("Google Play services" to "https://developers.google.com/android"),
+    "com.google.android.odml" to ("Google Play services" to "https://developers.google.com/android"),
+    "com.google.android.datatransport" to ("Firebase" to "https://github.com/firebase/firebase-android-sdk"),
+    "com.google.firebase" to ("Firebase" to "https://github.com/firebase/firebase-android-sdk"),
+    "com.squareup.okhttp3" to ("OkHttp" to "https://github.com/square/okhttp"),
+    "com.squareup.okio" to ("Okio" to "https://github.com/square/okio"),
+    "io.coil-kt" to ("Coil" to "https://github.com/coil-kt/coil"),
+    "io.ktor" to ("Ktor" to "https://github.com/ktorio/ktor"),
+    "me.saket.telephoto" to ("Telephoto" to "https://github.com/saket/telephoto"),
+    "org.orbit-mvi" to ("Orbit" to "https://github.com/orbit-mvi/orbit-mvi"),
+    "org.slf4j" to ("SLF4J" to "https://www.slf4j.org"),
+)
+
+private fun creditsOf(libs: Libs): List<Credit> = libs.libraries
+    .map { library ->
+        val (name, website) = FAMILIES.firstOrNull { (start, _) -> library.uniqueId.startsWith(start) }?.second
+            ?: (library.name to library.website)
+        Credit(name, website, library.licenses.sortedBy { it.name })
+    }
+    .distinctBy { credit -> credit.name to credit.licenses.map { it.name } }
+    .sortedBy { it.name.lowercase() }

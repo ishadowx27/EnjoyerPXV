@@ -5,6 +5,7 @@ import com.mikepenz.aboutlibraries.plugin.DuplicateMode.MERGE
 import com.mikepenz.aboutlibraries.plugin.DuplicateRule.GROUP
 import java.io.BufferedOutputStream
 import java.io.FileOutputStream
+import java.util.regex.Pattern
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.gradle.api.file.DirectoryProperty
@@ -265,6 +266,14 @@ aboutLibraries {
     library {
         duplicationMode = MERGE
         duplicationRule = GROUP
+        // Pulled in by other libraries, but none of their code ends up in the app (CI prints what does).
+        exclusionPatterns.add(
+            Pattern.compile(
+                "androidx\\.(autofill|cursoradapter|documentfile|drawerlayout|loader|resourceinspection|vectordrawable|viewpager):.*" +
+                    "|com\\.fleeksoft\\.io:.*|com\\.google\\.guava:.*|dev\\.drewhamilton\\.poko:.*|org\\.jspecify:.*" +
+                    "|org\\.jetbrains:annotations.*|org\\.jetbrains\\.kotlin:kotlin-test.*",
+            ),
+        )
     }
     export {
         outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
