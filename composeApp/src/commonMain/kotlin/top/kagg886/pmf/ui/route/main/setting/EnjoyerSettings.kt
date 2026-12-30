@@ -425,13 +425,13 @@ fun TranslationSettings() {
         )
         TextPref(
             "Gemini AI API key",
-            "Free from aistudio.google.com (API keys). Best with manga dialogue and slang",
+            "Free from aistudio.google.com (API keys). Reads the whole page, so it follows the conversation",
             EnjoyerConfig.geminiKey,
             secret = true,
         ) { EnjoyerConfig.geminiKey = it }
         TextPref(
             "Gemini AI model",
-            "Leave as is unless Google retires it",
+            "auto picks the best free model that still has allowance left today",
             EnjoyerConfig.geminiModel,
         ) { EnjoyerConfig.geminiModel = it }
         TextPref(
@@ -457,6 +457,16 @@ fun TranslationSettings() {
             "Off: tap a yellow box to translate it",
             EnjoyerConfig.pictureTextOpen,
         ) { EnjoyerConfig.pictureTextOpen = it }
+        SwitchPref(
+            "Leave sounds and moans untranslated",
+            "They stay as drawn, without a box; inside a sentence, only the speech is translated",
+            EnjoyerConfig.keepSounds,
+        ) { EnjoyerConfig.keepSounds = it }
+        SwitchPref(
+            "Skip watermarks",
+            "No box over \"don't repost\" notices, account names and web addresses",
+            EnjoyerConfig.skipWatermarks,
+        ) { EnjoyerConfig.skipWatermarks = it }
         ChoicePref(
             "Select text button corner",
             listOf(

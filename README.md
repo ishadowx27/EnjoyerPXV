@@ -74,13 +74,19 @@ Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Text in pictures**: Japanese, Korean and Chinese text in a post's pictures gets a light yellow box by itself. Speech bubbles are recognized as bubbles, so each bubble's text is translated as one sentence, read in manga order, without the tiny furigana reading hints. Tap a box to translate it, and tap again for the original.
 
+- **Touching bubbles** are told apart by their lettering, even when they're drawn as one white shape, so each speech gets its own box.
+- **Sounds and moans stay as drawn**: effects like *pan pan* and moans like *an* or *ngu* get no box. Inside a sentence, only the speech is translated.
+- **Watermarks** ("don't repost" notices, account names, web addresses) get no box.
+- **Comic rules**: English comic punctuation ("...", "?!"), and an open box widens where there's room so the English is readable.
+- Both switches are in **Settings → Translation**.
+
 **Draw your own box**: tap the **Select text** button (the dashed square) on a picture in a post, or in the full-screen view's bottom bar, then drag a box around any text. When you let go, the text in the box is read and translated, and the English appears in that box. Choose the button's corner in **Settings → Translation**.
 
 **Choose which ratings you see**: every list of posts (Home, search, rankings, Liked, Following, similar posts, artists, history, Space, People also liked) starts with three color buttons: green **Safe**, yellow **Sexy**, red **R-18**. Tap one to hide or show those posts everywhere; at least one stays on. Your choice is remembered.
 
 **Translation services** (**Settings → Translation**): choose which service translates first: Automatic, Google, Yandex, Lingva, MyMemory, DeepL or Gemini AI. If it fails or is busy, the others are tried in turn. DeepL and Gemini need a free API key of your own:
 
-- **Gemini AI** (best with manga dialogue and slang): get a free key at aistudio.google.com → *Get API key*, then paste it into *Gemini AI API key*.
+- **Gemini AI** (best for comics): get a free key at aistudio.google.com → *Get API key*, then paste it into *Gemini AI API key*. It translates all of a page's bubbles together, so it follows who is talking to whom, supplies the "I" and "you" that Japanese, Korean and Chinese leave out, and keeps names and tone consistent. The other services translate each bubble by itself. When one Gemini model's free daily allowance runs out, the app moves on to the next.
 - **DeepL**: sign up for *DeepL API Free* at deepl.com (500,000 characters a month), then paste the key into *DeepL API key*.
 
 With a key added, *Automatic* uses it first. Keys are kept only on your phone.

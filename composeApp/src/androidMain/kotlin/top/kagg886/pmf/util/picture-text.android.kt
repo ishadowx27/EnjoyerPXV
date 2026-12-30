@@ -102,150 +102,76 @@ private suspend fun readLines(bitmap: Bitmap): Pair<List<Found>, Boolean> {
     return found to korean
 }
 
-/**
- * Finds speech bubbles: white areas closed in by an outline. Each line of text is matched to the bubble around it
- * (its id, or 0 when it isn't in one), and each bubble's inside area is returned in whole-picture pixels.
- */
-private fun findBubbles(bitmap: Bitmap, lines: List<Found>): Pair<IntArray, Map<Int, Rect>> {
-    val scale = maxOf(1, maxOf(bitmap.width, bitmap.height) / 1200)
-    val sw = bitmap.width / scale
-    val sh = bitmap.height / scale
-    val small = if (scale == 1) bitmap else Bitmap.createScaledBitmap(bitmap, sw, sh, true)
+private fun Found.toPiece() = TextPiece(text, PixelBox(box.left, box.top, box.right, box.bottom))
+
+/** Looks for bubbles on a copy shrunk to about 1200 pixels, which is plenty for outlines and much faster. */
+private fun Bitmap.bubbles(lines: List<TextPiece>): Bubbles {
+    val scale = maxOf(1, maxOf(width, height) / 1200)
+    val sw = width / scale
+    val sh = height / scale
+    val small = if (scale == 1) this else Bitmap.createScaledBitmap(this, sw, sh, true)
     val pixels = IntArray(sw * sh)
     small.getPixels(pixels, 0, sw, 0, 0, sw, sh)
-    if (small !== bitmap) small.recycle()
-    // 0: not looked at yet, -1: dark (ink), above 0: the white area it belongs to.
-    val label = IntArray(sw * sh)
-    for (i in pixels.indices) {
-        val c = pixels[i]
-        val lum = (((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
-        if (lum < 190) label[i] = -1
-    }
-    val areas = HashMap<Int, Rect>()
-    val sizes = HashMap<Int, Int>()
-    val edges = HashSet<Int>()
-    var next = 1
-    val stack = IntArray(sw * sh)
-    fun fill(seed: Int): Int {
-        if (label[seed] != 0) return label[seed]
-        val id = next++
-        var top = 0
-        stack[top++] = seed
-        label[seed] = id
-        var count = 0
-        var minX = sw
-        var minY = sh
-        var maxX = 0
-        var maxY = 0
-        while (top > 0) {
-            val p = stack[--top]
-            val x = p % sw
-            val y = p / sw
-            count++
-            if (x < minX) minX = x
-            if (x > maxX) maxX = x
-            if (y < minY) minY = y
-            if (y > maxY) maxY = y
-            if (x == 0 || y == 0 || x == sw - 1 || y == sh - 1) edges += id
-            if (x > 0 && label[p - 1] == 0) {
-                label[p - 1] = id
-                stack[top++] = p - 1
-            }
-            if (x < sw - 1 && label[p + 1] == 0) {
-                label[p + 1] = id
-                stack[top++] = p + 1
-            }
-            if (y > 0 && label[p - sw] == 0) {
-                label[p - sw] = id
-                stack[top++] = p - sw
-            }
-            if (y < sh - 1 && label[p + sw] == 0) {
-                label[p + sw] = id
-                stack[top++] = p + sw
-            }
-        }
-        sizes[id] = count
-        areas[id] = Rect(minX * scale, minY * scale, (maxX + 1) * scale, (maxY + 1) * scale)
-        return id
-    }
-    // Look around each line (just outside its letters) for the white area it sits in.
-    val lineArea = IntArray(lines.size)
-    for ((index, line) in lines.withIndex()) {
-        val b = line.box
-        val pad = maxOf(2, minOf(b.width(), b.height()) / 4)
-        val votes = HashMap<Int, Int>()
-        for (k in 0..15) {
-            val f = k / 15f
-            val points = listOf(
-                (b.left + f * b.width()).toInt() to b.top - pad,
-                (b.left + f * b.width()).toInt() to b.bottom + pad,
-                b.left - pad to (b.top + f * b.height()).toInt(),
-                b.right + pad to (b.top + f * b.height()).toInt(),
-            )
-            for ((px, py) in points) {
-                val x = (px / scale).coerceIn(0, sw - 1)
-                val y = (py / scale).coerceIn(0, sh - 1)
-                val i = y * sw + x
-                if (label[i] == -1) continue
-                val id = fill(i)
-                votes[id] = (votes[id] ?: 0) + 1
-            }
-        }
-        lineArea[index] = votes.maxByOrNull { it.value }?.key ?: 0
-    }
-    // A white area is a bubble only when it's closed (doesn't run off the picture), isn't huge, and the text
-    // fills a fair part of it (a whole white panel background with a little text isn't a bubble).
-    val total = sw * sh
-    val bubbles = HashMap<Int, Rect>()
-    for (id in lineArea.toSet()) {
-        if (id <= 0 || id in edges) continue
-        val area = areas[id] ?: continue
-        if ((sizes[id] ?: 0) > total / 5) continue
-        val text = Rect(lines[lineArea.indexOf(id)].box)
-        lines.indices.filter { lineArea[it] == id }.forEach { text.union(lines[it].box) }
-        val textArea = text.width().toLong() * text.height()
-        if (textArea * 14 < area.width().toLong() * area.height()) continue
-        bubbles[id] = area
-    }
-    return IntArray(lines.size) { if (lineArea[it] in bubbles) lineArea[it] else 0 } to bubbles
+    if (small !== this) small.recycle()
+    return findBubbles(pixels, sw, sh, scale, lines)
 }
 
-/** Drops furigana: the tiny reading hints printed beside kanji, which would garble the sentence. */
-private fun List<Found>.withoutFurigana(): List<Found> {
-    if (size < 2) return this
-    val letters = map { minOf(it.box.width(), it.box.height()) }.sorted()
-    val usual = letters[letters.size / 2]
-    return filter { minOf(it.box.width(), it.box.height()) >= usual * 0.62f }
+// Single strokes the reader sees in plain drawing lines.
+private const val STROKES = "ノ一ーくへしハ八二三ニイトリソンつの人入十口ロ丶｜l"
+
+/** Takes a closer look at a bubble nobody read: short lines like "…!?" are easily missed on a full page. */
+private suspend fun Bitmap.readCloser(area: PixelBox, isKorean: Boolean): List<TextPiece> {
+    val box = area.within(PixelBox(0, 0, width, height))
+    val zoom = (480f / minOf(box.width, box.height)).coerceIn(1f, 4f)
+    val cut = Bitmap.createBitmap(this, box.left, box.top, box.width, box.height)
+    val big = Bitmap.createScaledBitmap(cut, (box.width * zoom).toInt(), (box.height * zoom).toInt(), true)
+    if (big !== cut) cut.recycle()
+    val text = (if (isKorean) korean else japanese).process(InputImage.fromBitmap(big, 0)).await()
+    big.recycle()
+    val pieces = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+        val b = line.boundingBox ?: return@mapNotNull null
+        TextPiece(
+            line.text.trim(),
+            PixelBox(
+                box.left + (b.left / zoom).toInt(),
+                box.top + (b.top / zoom).toInt(),
+                box.left + (b.right / zoom).toInt(),
+                box.top + (b.bottom / zoom).toInt(),
+            ),
+        )
+    }
+    val all = pieces.joinToString("") { it.text }
+    val real = all.count { (it.isKana() || it.isHan() || it.isHangul()) && it !in STROKES }
+    val marks = all.any { it in "!?！？…‥" }
+    return if (real >= 2 || (real == 1 && marks)) pieces else emptyList()
 }
 
 actual suspend fun readPictureText(bytes: ByteArray): List<PictureTextBlock> = withContext(Dispatchers.Default) {
     val bitmap = decode(bytes) ?: error("couldn't open the picture")
     try {
-        val w = bitmap.width
-        val h = bitmap.height
-        val (lines, korean) = readLines(bitmap)
-        if (lines.isEmpty()) return@withContext emptyList()
-        // Text inside the same speech bubble belongs together; text outside bubbles is grouped by closeness.
-        val (bubbleOf, bubbles) = findBubbles(bitmap, lines)
-        val groups = mutableListOf<Pair<String, Rect>>()
-        for ((id, members) in lines.indices.filter { bubbleOf[it] > 0 }.groupBy { bubbleOf[it] }) {
-            val (text, textBox) = orderAndJoin(members.map { lines[it] }.withoutFurigana(), korean)
-            // The box covers the bubble's inside (a little smaller), so the English has room.
-            val inside = Rect(bubbles.getValue(id)).apply { inset(width() / 14, height() / 14) }
-            if (!inside.contains(textBox)) inside.union(textBox)
-            groups += text to inside
+        val w = bitmap.width.toFloat()
+        val h = bitmap.height.toFloat()
+        val (found, isKorean) = readLines(bitmap)
+        // Pictures without any text at all are left alone.
+        if (found.isEmpty()) return@withContext emptyList()
+        var lines = found.map { it.toPiece() }
+        var bubbles = bitmap.bubbles(lines)
+        val missed = bubbles.unread.flatMap { area ->
+            runCatching { bitmap.readCloser(area, isKorean) }.getOrDefault(emptyList())
         }
-        groups += groupByCloseness(lines.indices.filter { bubbleOf[it] == 0 }.map { lines[it] }, korean)
-        groups.sortedWith(compareBy<Pair<String, Rect>> { it.second.top }.thenByDescending { it.second.right })
-            .map { (text, box) ->
-                PictureTextBlock(
-                    text = text,
-                    left = (box.left / w.toFloat()).coerceIn(0f, 1f),
-                    top = (box.top / h.toFloat()).coerceIn(0f, 1f),
-                    right = (box.right / w.toFloat()).coerceIn(0f, 1f),
-                    bottom = (box.bottom / h.toFloat()).coerceIn(0f, 1f),
-                )
-            }
+        if (missed.isNotEmpty()) {
+            lines = lines + missed
+            bubbles = bitmap.bubbles(lines)
+        }
+        layOutPage(lines, bubbles, isKorean).map { (text, box) ->
+            PictureTextBlock(
+                text = text,
+                left = (box.left / w).coerceIn(0f, 1f),
+                top = (box.top / h).coerceIn(0f, 1f),
+                right = (box.right / w).coerceIn(0f, 1f),
+                bottom = (box.bottom / h).coerceIn(0f, 1f),
+            )
+        }
     } finally {
         bitmap.recycle()
     }
@@ -266,55 +192,11 @@ actual suspend fun readTextInArea(bytes: ByteArray, left: Float, top: Float, rig
             area.recycle()
             area = big
         }
-        val (lines, korean) = readLines(area)
+        val (found, isKorean) = readLines(area)
         area.recycle()
-        orderAndJoin(lines.withoutFurigana(), korean).first
+        // Several speeches in one box are kept on lines of their own.
+        readingOrder(splitSpeech(found.map { it.toPiece() }, isKorean)).joinToString("\n") { it.text }
     } finally {
         bitmap.recycle()
     }
-}
-
-/** Groups lines that sit close together (text outside bubbles), one group per caption. */
-private fun groupByCloseness(lines: List<Found>, spaced: Boolean): List<Pair<String, Rect>> {
-    if (lines.isEmpty()) return emptyList()
-    val parent = IntArray(lines.size) { it }
-    fun root(i: Int): Int {
-        var x = i
-        while (parent[x] != x) x = parent[x]
-        return x
-    }
-    // Two lines belong together when their boxes, grown by about one letter, touch.
-    val grown = lines.map { f ->
-        val letter = minOf(f.box.width(), f.box.height()).coerceAtLeast(8)
-        Rect(f.box).apply { inset(-(letter * 0.7f).toInt(), -(letter * 0.7f).toInt()) }
-    }
-    for (i in lines.indices) {
-        for (j in i + 1 until lines.size) {
-            if (Rect.intersects(grown[i], grown[j])) parent[root(i)] = root(j)
-        }
-    }
-    return lines.indices.groupBy { root(it) }.values.map { members ->
-        orderAndJoin(members.map { lines[it] }.withoutFurigana(), spaced)
-    }
-}
-
-/**
- * Puts a group's lines in reading order and joins them: columns of vertical text right to left (as in manga),
- * rows of horizontal text top to bottom. Returns the sentence and the box around it.
- */
-private fun orderAndJoin(group: List<Found>, spaced: Boolean): Pair<String, Rect> {
-    if (group.isEmpty()) return "" to Rect()
-    val box = Rect(group.first().box).apply { group.forEach { union(it.box) } }
-    // Size of one letter, from the narrow side of each line.
-    val letter = group.map { minOf(it.box.width(), it.box.height()) }.sorted()[group.size / 2].coerceAtLeast(8)
-    // Vertical when the lines are tall and thin, or (when the reader gave single letters) the group is tall.
-    val tallLines = group.count { it.box.height() > it.box.width() * 1.2f }
-    val shortLines = group.all { it.text.length <= 2 }
-    val vertical = tallLines * 2 >= group.size || (shortLines && box.height() > box.width())
-    val ordered = if (vertical) {
-        group.sortedWith(compareBy<Found> { (box.right - it.box.centerX()) / letter }.thenBy { it.box.top })
-    } else {
-        group.sortedWith(compareBy<Found> { (it.box.centerY() - box.top) / letter }.thenBy { it.box.left })
-    }
-    return ordered.joinToString(if (spaced) " " else "") { it.text } to box
 }

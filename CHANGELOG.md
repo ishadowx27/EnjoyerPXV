@@ -2,6 +2,23 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.6.0-beta
+
+**Speech bubbles**
+- **Fixed: close bubbles mixed up.** Touching bubbles are often drawn as one white shape. Each speech is now told apart by its lettering (where its columns start and how far apart they stand), so it gets its own box and its own translation.
+- **Missed bubbles:** small bubbles with only a word or two get a second, closer look.
+- **Readable English:** an open box widens where there's room, instead of squeezing the English into a thin column.
+
+**Comic rules**
+- **Sounds and moans stay untranslated.** Moans, gasps and sound effects in Japanese, Korean and Chinese keep their original lettering and get no box. In a line that mixes both, only the speech is translated.
+- **Watermarks are skipped:** no box over "don't repost" notices, account names and web addresses.
+- **Punctuation** follows English comics: "...", "?!", with hearts and music notes kept.
+- Both have a switch in Settings → Translation.
+
+**Translation that follows the conversation**
+- **Gemini AI** now gets all of a page's bubbles at once, with rules for manga, manhwa and manhua. It works out who is speaking, fills in missing subjects, and joins sentences that run across bubbles. This needs your own free key (Settings → Translation); without one, each bubble is still translated by itself.
+- **Fixed:** the AI model used before was retired by Google on December 1. The app now picks a current free model by itself, and moves on to the next when one runs out for the day.
+
 ## v2.5.1
 
 The finished 2.5 release: everything from the 2.5.0 betas, with saving back to holding a picture.

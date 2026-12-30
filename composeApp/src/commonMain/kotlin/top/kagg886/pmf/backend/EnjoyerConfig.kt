@@ -40,7 +40,11 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var translateService by string("translate_service", "auto")
     var deeplKey by string("deepl_key", "")
     var geminiKey by string("gemini_key", "")
-    var geminiModel by string("gemini_model", "gemini-2.5-flash")
+    var geminiModel by string("gemini_model_v26", "auto")
+
+    // Comics: moans and sound effects stay in the original, and watermarks get no box.
+    var keepSounds by boolean("keep_sounds", true)
+    var skipWatermarks by boolean("skip_watermarks", true)
     var usePhoneTranslator by boolean("use_phone_translator", true)
 
     // Download button on the pictures inside a post (replaces hold-to-save there).

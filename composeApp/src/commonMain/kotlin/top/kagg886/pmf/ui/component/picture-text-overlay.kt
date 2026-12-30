@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -54,9 +55,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.util.PictureTextBlock
+import top.kagg886.pmf.util.PixelBox
+import top.kagg886.pmf.util.aiTranslatesPages
+import top.kagg886.pmf.util.isSound
+import top.kagg886.pmf.util.isWatermark
 import top.kagg886.pmf.util.readPictureText
 import top.kagg886.pmf.util.readTextInArea
-import top.kagg886.pmf.util.translateToEnglish
+import top.kagg886.pmf.util.roomForEnglish
+import top.kagg886.pmf.util.translateComicLines
+import top.kagg886.pmf.util.translateComicPage
 
 /**
  * One box over a picture: the text found there. It's translated when you tap it (or straight away when
@@ -67,26 +74,6 @@ class TranslatedBox(val block: PictureTextBlock) {
     var open by mutableStateOf(false)
     var translating by mutableStateOf(false)
     var failed by mutableStateOf(false)
-
-    suspend fun tap() {
-        when {
-            english != null -> open = !open
-
-            translating -> Unit
-
-            else -> {
-                translating = true
-                failed = false
-                runCatching { translateToEnglish(block.text) }
-                    .onSuccess {
-                        english = it
-                        open = true
-                    }
-                    .onFailure { failed = true }
-                translating = false
-            }
-        }
-    }
 }
 
 private val readLock = Mutex()
@@ -144,30 +131,76 @@ class PictureTranslation {
         try {
             // One picture is read at a time; reading is heavy work for the phone.
             val blocks = readLock.withLock { readPictureText(bytes) }
-            boxes = blocks.map { TranslatedBox(it) }
+            // Sounds and watermarks stay as they are, so they get no box.
+            val speech = blocks.filterNot {
+                (EnjoyerConfig.keepSounds && isSound(it.text)) || (EnjoyerConfig.skipWatermarks && isWatermark(it.text))
+            }
+            boxes = speech.map { TranslatedBox(it) }
             visible = true
-            if (blocks.isEmpty()) return "No Japanese, Korean or Chinese text found"
+            if (speech.isEmpty()) return "No Japanese, Korean or Chinese text to translate"
             if (EnjoyerConfig.pictureTextOpen) translateAll()
-            return "Found ${blocks.size} text box${if (blocks.size == 1) "" else "es"}"
+            return "Found ${speech.size} text box${if (speech.size == 1) "" else "es"}"
         } finally {
             reading = false
         }
     }
 
-    /** Translates every box in one request (fewer requests means fewer "too busy" answers). */
+    private val pageLock = Mutex()
+
+    // The AI couldn't do this page: the other services take it from here, without asking again on every tap.
+    private var aiGaveUp = false
+
+    /** Taps a box: translates it the first time, then switches between the English and the original. */
+    suspend fun tap(box: TranslatedBox) {
+        if (box.translating) return
+        if (box.english != null) {
+            box.open = !box.open
+            return
+        }
+        box.translating = true
+        box.failed = false
+        try {
+            pageLock.withLock {
+                // The AI translates the whole page in one go, so it understands the conversation; the other bubbles
+                // are ready when you tap them.
+                if (box.english == null && aiTranslatesPages()) translatePage()
+            }
+            if (box.english == null) box.english = translateComicLines(listOf(box.block.text))?.first()
+            box.open = box.english != null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            box.failed = true
+        } finally {
+            box.translating = false
+        }
+    }
+
+    /** Has the AI translate every bubble that has no English yet; leaves them as they are when it can't. */
+    private suspend fun translatePage() {
+        if (aiGaveUp) return
+        val list = boxes.orEmpty().filter { it.english == null }
+        val english = try {
+            translateComicPage(list.map { it.block.text })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            aiGaveUp = true
+            return
+        }
+        list.zip(english) { box, line -> box.english = line }
+    }
+
+    /** Translates and shows every box. */
     private suspend fun translateAll() {
         val list = boxes ?: return
-        val joined = runCatching {
-            translateToEnglish(list.joinToString("\n\n") { it.block.text })
-                .split(Regex("\\n\\s*\\n"))
-                .map { it.trim() }
-        }.getOrNull()
-        if (joined != null && joined.size == list.size) {
-            list.zip(joined) { box, english ->
-                box.english = english
-                box.open = true
-            }
+        if (aiTranslatesPages()) translatePage()
+        val waiting = list.filter { it.english == null }
+        if (waiting.isNotEmpty()) {
+            val lines = runCatching { translateComicLines(waiting.map { it.block.text }) }.getOrNull()
+            if (lines != null) waiting.zip(lines) { box, line -> box.english = line }
         }
+        list.forEach { if (it.english != null) it.open = true }
     }
 }
 
@@ -182,15 +215,25 @@ fun PictureTextOverlay(translation: PictureTranslation?, bounds: Rect) {
     if (!translation.visible || bounds.isEmpty) return
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val places = boxes.map { box ->
+        val b = box.block
+        PixelBox(
+            (b.left * bounds.width).roundToInt(),
+            (b.top * bounds.height).roundToInt(),
+            (b.right * bounds.width).roundToInt(),
+            (b.bottom * bounds.height).roundToInt(),
+        )
+    }
     Box(Modifier.fillMaxSize()) {
-        for (box in boxes) {
-            val b = box.block
-            val left = bounds.left + b.left * bounds.width
-            val top = bounds.top + b.top * bounds.height
-            val width = ((b.right - b.left) * bounds.width).coerceAtLeast(1f)
-            val height = ((b.bottom - b.top) * bounds.height).coerceAtLeast(1f)
-            val shape = RoundedCornerShape(4.dp)
+        for ((index, box) in boxes.withIndex()) {
             val showing = box.open && box.english != null
+            // English needs more width than a column of Japanese: an open box widens where there's room.
+            val place = if (showing) roomForEnglish(places, index, bounds.width.roundToInt()) else places[index]
+            val left = bounds.left + place.left
+            val top = bounds.top + place.top
+            val width = place.width.coerceAtLeast(1)
+            val height = place.height.coerceAtLeast(1)
+            val shape = RoundedCornerShape(4.dp)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -198,7 +241,7 @@ fun PictureTextOverlay(translation: PictureTranslation?, bounds: Rect) {
                     .size(with(density) { width.toDp() }, with(density) { height.toDp() })
                     .background(if (showing) Color(0xF5FFFDE7) else Color(0x55FFEB3B), shape)
                     .border(1.dp, Color(0xCCF9A825), shape)
-                    .clickable { scope.launch { box.tap() } },
+                    .clickable { scope.launch { translation.tap(box) } },
             ) {
                 when {
                     box.translating -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -300,11 +343,14 @@ suspend fun translateDrawnArea(ctx: PlatformContext, key: String, area: Rect, bo
     val text = runCatching { readLock.withLock { readTextInArea(bytes, l, t, r, b) } }
         .getOrElse { return "Couldn't read that area: ${it.message ?: "unknown error"}" }
     if (text.isBlank()) return "No text found in that box"
+    if (EnjoyerConfig.keepSounds && isSound(text)) {
+        return "That's a sound effect, so it stays as it is (you can change this in Settings → Translation)"
+    }
     val translation = PictureTextCache.getOrCreate(key)
     val box = TranslatedBox(PictureTextBlock(text, l, t, r, b))
     translation.boxes = (translation.boxes ?: emptyList()) + box
     translation.visible = true
-    box.tap()
+    translation.tap(box)
     return if (box.english != null) "Translated" else "Couldn't translate that box; tap it to try again"
 }
 

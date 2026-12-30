@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
@@ -46,13 +47,16 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.PlatformEngine
 
@@ -172,30 +176,112 @@ private val serviceById: Map<String, Service> = listOf(
     },
     // Google's Gemini AI, with your own free API key (aistudio.google.com). Best with manga lines and slang.
     Service("gemini") { text ->
-        val key = EnjoyerConfig.geminiKey.trim()
-        require(key.isNotEmpty()) { "no API key" }
-        val model = EnjoyerConfig.geminiModel.trim().ifEmpty { "gemini-2.5-flash" }
-        val prompt = "Translate the following text into natural English. It may be manga or comic dialogue. " +
-            "Keep the line breaks and blank lines exactly as they are. Reply with only the translation.\n\n$text"
-        val body = buildJsonObject {
-            putJsonArray("contents") {
-                addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } }
+        askGemini(
+            "Translate the following text into natural English. It may be manga or comic dialogue. " +
+                "Keep the line breaks and blank lines exactly as they are. Reply with only the translation.\n\n$text",
+        )
+    },
+).associateBy { it.name }
+
+/** Free Gemini models, best first. Each has its own daily allowance, so when one runs out the next takes over. */
+private val geminiModels = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+
+/** Sends [prompt] to Gemini; with [list] on, the answer is a JSON array of strings. */
+private suspend fun askGemini(prompt: String, list: Boolean = false): String {
+    val key = EnjoyerConfig.geminiKey.trim()
+    require(key.isNotEmpty()) { "no API key" }
+    val chosen = EnjoyerConfig.geminiModel.trim().takeUnless { it.isEmpty() || it == "auto" }
+    val models = (listOfNotNull(chosen) + geminiModels).distinct()
+    val body = buildJsonObject {
+        putJsonArray("contents") {
+            addJsonObject { putJsonArray("parts") { addJsonObject { put("text", prompt) } } }
+        }
+        if (list) {
+            putJsonObject("generationConfig") {
+                put("responseMimeType", "application/json")
+                putJsonObject("responseSchema") {
+                    put("type", "ARRAY")
+                    putJsonObject("items") { put("type", "STRING") }
+                }
             }
         }
+    }.toString()
+    var problem: Throwable = ServiceError(429)
+    for (model in models) {
+        if ((busyUntil[model] ?: 0L) > now()) continue
         val response = translateHttp.post(
             "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
         ) {
+            // A whole page takes the AI longer than one line takes the other services.
+            timeout {
+                requestTimeoutMillis = 45_000
+                socketTimeoutMillis = 45_000
+            }
             header("x-goog-api-key", key)
             contentType(ContentType.Application.Json)
-            setBody(body.toString())
+            setBody(body)
         }
-        if (!response.status.isSuccess()) throw ServiceError(response.status.value)
-        Json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("candidates").jsonArray[0]
-            .jsonObject.getValue("content").jsonObject.getValue("parts").jsonArray
-            .joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() }
-            .trim()
-    },
-).associateBy { it.name }
+        val code = response.status.value
+        if (response.status.isSuccess()) {
+            val answer = Json.parseToJsonElement(response.bodyAsText()).jsonObject["candidates"]?.jsonArray?.firstOrNull()
+                ?.jsonObject?.get("content")?.jsonObject?.get("parts")?.jsonArray
+                ?.joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() }
+                ?.trim()
+            check(!answer.isNullOrEmpty()) { "declined to answer" }
+            return answer
+        }
+        problem = ServiceError(code)
+        when {
+            // Out of its allowance, retired, or overloaded: the next model takes over.
+            code == 429 || code == 404 -> busyUntil[model] = now() + 10 * 60_000
+
+            code >= 500 -> Unit
+
+            // Anything else (like a wrong key) would fail with every model.
+            else -> throw problem
+        }
+    }
+    throw problem
+}
+
+/** True when whole pages can go to the AI: a Gemini key is set, and Gemini or Automatic is chosen. */
+fun aiTranslatesPages(): Boolean = EnjoyerConfig.geminiKey.isNotBlank() && EnjoyerConfig.translateService in setOf("auto", "gemini")
+
+/** Sounds stay as drawn (when that's on in Settings); only the speech goes to the translator. */
+private fun peel(text: String) = if (EnjoyerConfig.keepSounds) peelSounds(text) else PeeledText("", text, "")
+
+/**
+ * Translates all of a comic page's bubbles together, so the AI can follow who says what. [texts] are in reading order;
+ * the answer has one line for each.
+ */
+suspend fun translateComicPage(texts: List<String>): List<String> {
+    val peeled = texts.map { peel(it) }
+    val speech = peeled.indices.filter { peeled[it].speech.isNotBlank() }
+    if (speech.isEmpty()) return texts
+    val question = buildJsonArray { speech.forEach { add(peeled[it].speech) } }
+    val answer = Json.parseToJsonElement(askGemini("$COMIC_RULES\n\n$question", list = true)).jsonArray
+    check(answer.size == speech.size) { "mixed up the bubbles" }
+    val english = speech.zip(answer).toMap()
+    return texts.indices.map { i ->
+        english[i]?.let { assembleComicLine(peeled[i], it.jsonPrimitive.content) } ?: texts[i]
+    }
+}
+
+/**
+ * Translates bubbles by comic rules with the ordinary services, all in one request (fewer requests means fewer
+ * "too busy" answers). Returns null when the answer can't be matched up with the bubbles again.
+ */
+suspend fun translateComicLines(texts: List<String>): List<String>? {
+    val peeled = texts.map { peel(it) }
+    val speech = peeled.indices.filter { peeled[it].speech.isNotBlank() }
+    if (speech.isEmpty()) return texts
+    val question = speech.joinToString("\n\n") { prepareComicText(peeled[it].speech).replace(Regex("\\s*\\n\\s*"), "\n") }
+    val answer = translateToEnglish(question).trim()
+    val lines = if (speech.size == 1) listOf(answer) else answer.split(Regex("\\n\\s*\\n"))
+    if (lines.size != speech.size) return null
+    val english = speech.zip(lines).toMap()
+    return texts.indices.map { i -> english[i]?.let { assembleComicLine(peeled[i], it) } ?: texts[i] }
+}
 
 /** The order to try services in: your choice first, then the free ones (paid-key ones only when they have a key). */
 private fun serviceOrder(): List<Service> {
