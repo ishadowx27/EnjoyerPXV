@@ -27,6 +27,8 @@ internal class FtpConnection(address: ServerAddress) : ServerConnection {
             if (!ftp.login(if (guest) "anonymous" else address.user, if (guest) "guest@" else address.password)) throw WrongLogin()
             // The phone opens every connection itself, which works behind routers and firewalls.
             ftp.enterLocalPassiveMode()
+            // Lets the server leave out its own address, which is often one the phone can't reach.
+            ftp.isUseEPSVwithIPv4 = true
             if (!ftp.setFileType(FTP.BINARY_FILE_TYPE)) refused()
             home = ftp.printWorkingDirectory().orEmpty().split('/').filter { it.isNotEmpty() }
         } catch (e: Exception) {
