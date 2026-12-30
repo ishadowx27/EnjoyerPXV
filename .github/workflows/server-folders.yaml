@@ -97,6 +97,7 @@ jobs:
           api-level: 30
           target: google_apis
           arch: x86_64
+          profile: pixel_4
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: python3 .github/scripts/server-folder-ui-test.py composeApp/build/outputs/apk/release/composeApp-arm64-v8a-release.apk

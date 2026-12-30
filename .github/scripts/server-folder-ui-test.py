@@ -32,7 +32,7 @@ def nodes():
 def give_up(why):
     print("FAILED:", why)
     print("On screen:", [n[0] for n in nodes()])
-    print(adb("logcat", "-d", "-t", "400", "*:W")[-15000:])
+    print(adb("logcat", "-d", "-t", "3000", "AndroidRuntime:E", "SavedServers:V", "FolderChooser:V", "*:S")[-8000:])
     sys.exit(1)
 
 
@@ -53,6 +53,11 @@ def tap(text, **how):
 
 
 def fill(label, value):
+    # The form scrolls when the screen is short.
+    if not any(n[0] == label for n in nodes()):
+        _, x, y = wait("User name")
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(max(y - 500, 10)), "400")
+        time.sleep(1)
     tap(label)
     adb("shell", "input", "text", value)
     time.sleep(1)
