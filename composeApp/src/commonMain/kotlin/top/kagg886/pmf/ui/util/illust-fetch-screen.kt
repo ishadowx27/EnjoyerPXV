@@ -59,14 +59,14 @@ import top.kagg886.pmf.util.rememberQuickSave
 import top.kagg886.pmf.util.stringResource
 
 @Composable
-fun IllustFetchScreen(model: IllustFetchViewModel, emptyText: String? = null) {
+fun IllustFetchScreen(model: IllustFetchViewModel, emptyText: String? = null, header: (@Composable () -> Unit)? = null) {
     val state by model.collectAsState()
-    IllustFetchContent0(state, model, emptyText)
+    IllustFetchContent0(state, model, emptyText, header)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchViewModel, emptyText: String?) {
+private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchViewModel, emptyText: String?, header: (@Composable () -> Unit)?) {
     val scope = rememberCoroutineScope()
     val quickSave = rememberQuickSave()
     val data = model.data.collectAsLazyPagingItems()
@@ -117,6 +117,7 @@ private fun IllustFetchContent0(state: IllustFetchViewState, model: IllustFetchV
                     modifier = Modifier.fillMaxSize().padding(end = 8.dp),
                     state = scroll,
                 ) {
+                    if (header != null) item(span = StaggeredGridItemSpan.FullLine, key = "Header") { header() }
                     // The three color buttons: which ratings to show (green safe, yellow sexy, red R-18).
                     item(span = StaggeredGridItemSpan.FullLine, key = "RatingFilter") {
                         RatingFilterBar()

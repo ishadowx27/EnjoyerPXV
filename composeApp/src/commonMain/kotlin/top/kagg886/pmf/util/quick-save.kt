@@ -112,7 +112,7 @@ object QuickSave : KoinComponent {
             }.getOrElse {
                 logger.e(it) { "quick save of ${illust.id} failed" }
                 Result.Failed(it)
-            }
+            }.also { if (it !is Result.Failed) Taste.saved(illust) }
         }
     }
 

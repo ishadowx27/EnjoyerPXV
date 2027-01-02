@@ -98,9 +98,9 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var spaceStarredItems by int("space_starred_items", 30)
 
     // Home feed
-    var homeMixTags by boolean("home_mix_tags", true)
-    var homeTagsPerPage by int("home_tags_per_page", 2)
-    var homeWorksPerTag by int("home_works_per_tag", 10)
+    // 0: only pixiv's picks, 100: only your taste (util/taste.kt).
+    var homeTasteShare by int("home_taste_share", 70)
+    var homeSkipSeen by boolean("home_skip_seen", true)
 
     const val CORNER_BOTTOM_START = 0
     const val CORNER_BOTTOM_END = 1

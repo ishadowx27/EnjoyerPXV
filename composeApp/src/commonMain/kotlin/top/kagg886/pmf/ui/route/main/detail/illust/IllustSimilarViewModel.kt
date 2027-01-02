@@ -26,9 +26,11 @@ import top.kagg886.pmf.ui.util.next
 import top.kagg886.pmf.ui.util.page
 import top.kagg886.pmf.util.PostTag
 import top.kagg886.pmf.util.PostTopic
+import top.kagg886.pmf.util.Taste
 import top.kagg886.pmf.util.WantedChoice
 import top.kagg886.pmf.util.htmlToPlainText
 import top.kagg886.pmf.util.japaneseFor
+import top.kagg886.pmf.util.toTaste
 
 /** Words every similar post must have in its tags, title or description; for one with commas, any of its parts is enough. */
 class SimilarWords(val words: List<String>)
@@ -239,13 +241,13 @@ class IllustSimilarViewModel(
         return wanted.all { it.matches(text) }
     }
 
-    /** The posts at least [level] close, closest first; popularity only decides between equals. */
+    /** The posts at least [level] close, closest first; your taste and popularity only decide between equals. */
     private fun rank(about: PostTopic, posts: List<Illust>, level: Double): List<Illust> = posts.asSequence()
         .distinctBy { it.id }
         .filter { fits(it) }
         .map { it to about.closeness(it.tags.map { t -> PostTag(t.name, t.translatedName) }, it.title, htmlToPlainText(it.caption)) }
         .filter { it.second >= level }
-        .sortedByDescending { (post, close) -> close + ln(post.totalBookmarks + 1.0) * 0.01 }
+        .sortedByDescending { (post, close) -> close + ln(post.totalBookmarks + 1.0) * 0.01 + Taste.model.value.score(post.toTaste()).coerceIn(-2.0, 4.0) * 0.015 }
         .map { it.first }
         .toList()
 

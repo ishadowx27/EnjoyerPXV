@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pixko.module.illust.IllustResult
 import top.kagg886.pixko.module.user.UserLikePublicity
 import top.kagg886.pixko.module.user.getUserLikeIllust
@@ -33,7 +34,7 @@ object LikedTags {
     /** Tag counts, most-liked first; refreshed from pixiv when older than a day. */
     suspend fun counts(): Map<String, Int> = mutex.withLock {
         val now = Clock.System.now().toEpochMilliseconds()
-        if (counts.isEmpty() || now - EnjoyerConfig.likedTagProfileTime > DAY) {
+        if (counts.isEmpty() || Taste.needsLikes || now - EnjoyerConfig.likedTagProfileTime > DAY) {
             runCatching { fetch() }
                 .onSuccess {
                     if (it.isNotEmpty()) {
@@ -54,11 +55,13 @@ object LikedTags {
         val user = PixivConfig.pixiv_user?.userId ?: return emptyMap()
         val client = PixivConfig.newAccountFromConfig()
         val tally = HashMap<String, Int>()
+        val liked = mutableListOf<Illust>()
         for (publicity in listOf(UserLikePublicity.PUBLIC, UserLikePublicity.PRIVATE)) {
             var page: IllustResult? = runCatching { client.getUserLikeIllust(user, publicity) }.getOrNull()
             var pages = 0
             while (page != null && pages < MAX_PAGES) {
                 val current: IllustResult = page
+                liked += current.illusts
                 for (illust in current.illusts) {
                     for (tag in illust.tags.map { it.name }.distinct()) {
                         if (tag !in ignored) tally[tag] = (tally[tag] ?: 0) + 1
@@ -68,6 +71,8 @@ object LikedTags {
                 page = runCatching { client.getUserLikeIllustNext(current) }.getOrNull()
             }
         }
+        // The same works say which tags you like together, and which artists.
+        Taste.learnLikes(liked.distinctBy { it.id })
         // A tag on only one liked work isn't a pattern yet.
         return tally.filterValues { it >= 2 }.entries.sortedByDescending { it.value }.take(300).associate { it.key to it.value }
     }
@@ -82,11 +87,12 @@ object LikedTags {
             .toMutableList()
         val picked = mutableListOf<String>()
         while (picked.size < count && pool.isNotEmpty()) {
-            val total = pool.sumOf { it.value }
-            var roll = Random.nextInt(total)
+            // What you chose in This or That and opened on Home counts too.
+            val weights = pool.map { it.value * Taste.factor(it.key) }
+            var roll = Random.nextDouble() * weights.sum()
             var index = 0
-            while (index < pool.lastIndex && roll >= pool[index].value) {
-                roll -= pool[index].value
+            while (index < pool.lastIndex && roll >= weights[index]) {
+                roll -= weights[index]
                 index++
             }
             picked += pool.removeAt(index).key

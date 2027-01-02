@@ -2,6 +2,27 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v3.0.0-beta
+
+**Home learns your taste**
+- **Your own taste profile:** the app works out what you like from all your likes, not from the last few posts you looked at. It compares your likes with what's on pixiv anyway, so a tag that's simply on everything doesn't count as a taste, and it knows which tags you like together.
+- **It keeps learning** from what you like, save and open. On Home it also notices what you scroll past.
+- **Pixiv's picks have to suit you too.** They're judged by your taste, and the ones that don't fit are dropped.
+- **Varied:** no single tag or artist can fill a page, and about one post in ten is a surprise.
+- **You decide how much:** tap **My taste** at the top of Home and move the slider between pixiv's picks and your taste.
+- **No more repeats:** posts you've scrolled past on Home aren't shown again. Can be turned off.
+- **Private:** the profile is a file on your phone and is never sent anywhere.
+
+**This or That** (top of Home)
+- Two pictures, tap the one you like more. It's the fastest way to teach the app, because it also learns what you like less. After each choice you see what it learned.
+
+**Dice** (top of Home)
+- One tap finds a post that should suit you, from any year since 2009.
+
+**Also**
+- Space and Timeless use your taste a little too.
+- Settings → Home & Space has the slider and **Start learning again**. The old settings for mixing tags into Home are gone; the slider replaces them.
+
 ## v2.8.2-beta
 
 **Any of them: use commas**

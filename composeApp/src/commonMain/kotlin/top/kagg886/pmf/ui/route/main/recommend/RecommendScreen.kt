@@ -66,7 +66,7 @@ fun RecommendScreen() = NavigationItem.RECOMMEND.composeWithAppBar(
                         }
                     }
                 }
-                IllustFetchScreen(model)
+                IllustFetchScreen(model, header = { HomeTasteBar(onShareChange = { model.refresh() }) })
             }
 
             Res.string.novel -> {

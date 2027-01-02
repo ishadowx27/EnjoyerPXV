@@ -43,17 +43,7 @@ abstract class IllustFetchViewModel :
     abstract fun source(): Flow<PagingData<Illust>>
 
     // 为true则不显示
-    fun Illust.block() = with(AppConfig) {
-        val base = isLimited || (filterAi && isAI) || (filterR18G && isR18G) || (filterR18 && isR18)
-
-        val aspectRatio = when (filterAspectRatioType) {
-            AppConfig.AspectRatioFilterType.NONE -> false
-            AppConfig.AspectRatioFilterType.PHONE -> width >= height
-            AppConfig.AspectRatioFilterType.PC -> width <= height
-        }
-
-        base || aspectRatio
-    }
+    fun Illust.block() = hiddenByFilters()
 
     private val database by inject<AppDatabase>()
     val data = merge(flowOf(Unit), signal).flatMapLatestScoped { scope, _ ->
@@ -116,6 +106,19 @@ abstract class IllustFetchViewModel :
             illust.notifyDislike()
         }
     }
+}
+
+/** True when the filters in Settings hide this post. */
+fun Illust.hiddenByFilters(): Boolean = with(AppConfig) {
+    val base = isLimited || (filterAi && isAI) || (filterR18G && isR18G) || (filterR18 && isR18)
+
+    val aspectRatio = when (filterAspectRatioType) {
+        AppConfig.AspectRatioFilterType.NONE -> false
+        AppConfig.AspectRatioFilterType.PHONE -> width >= height
+        AppConfig.AspectRatioFilterType.PC -> width <= height
+    }
+
+    base || aspectRatio
 }
 
 data class IllustFetchViewState(val scrollerState: LazyStaggeredGridState = LazyStaggeredGridState())

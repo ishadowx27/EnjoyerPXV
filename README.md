@@ -21,7 +21,7 @@
 <table>
   <tr>
     <td width="96"><img src="docs/icons/home.png" width="72" alt=""/></td>
-    <td><b>A Home feed that knows you</b><br/>Pixiv's own recommendations mixed with works for the terms you search most and the tags you bookmark. Works you already liked are left out.</td>
+    <td><b>A Home feed that knows you</b><br/>Finds made for your long-term taste, mixed with pixiv's picks as far as they suit you. You set the mix with a slider. Works you already liked are left out.</td>
   </tr>
   <tr>
     <td><img src="docs/icons/download.png" width="72" alt=""/></td>
@@ -69,6 +69,8 @@
 Unblock posts, artists and tags in **Settings → Blocking & filters**.
 
 **Save a picture from a post**: hold the picture (in the post or the full-screen view). It saves the original (GIF for ugoira). Holding a *preview* opens the menu above instead.
+
+**Home learns your taste**: a taste profile, kept on your phone, works out what you like from all your likes, what you open and save, and **This or That** (two pictures, tap the one you like more). A slider on Home sets how much of it is your taste and how much is pixiv's picks. **Dice** finds one post that should suit you, from any year.
 
 **Similar posts → Timeless**: posts about the same thing from any year. It works out what the post is about from its tags (special ones count more than common ones), title and description, shows only close matches with the closest first, then goes back year by year. It works for brand-new posts too.
 

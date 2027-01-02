@@ -45,6 +45,7 @@ import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.backend.pixiv.PixivMuteSync
 import top.kagg886.pmf.ui.component.settings.SettingsGroup
 import top.kagg886.pmf.util.BlockList
+import top.kagg886.pmf.util.Taste
 import top.kagg886.pmf.util.translationServices
 
 /** Look & layout: button colors and sizes, safety frames, left-handed layout. */
@@ -139,27 +140,39 @@ fun EnjoyerBrowsingSettings() {
 @Composable
 fun EnjoyerHomeSpaceSettings() {
     SettingsGroup(title = { Text("Home and Space") }) {
-        SliderPref(
-            "Lean towards your most-liked tags",
-            "%",
-            0..100,
-            EnjoyerConfig.favorMostLiked,
-        ) { EnjoyerConfig.favorMostLiked = it }
+        SliderPref("Home: how much is your taste", "%", 0..100, EnjoyerConfig.homeTasteShare) { EnjoyerConfig.homeTasteShare = it }
         Text(
-            "How much of Home and Space comes from the tags you've liked most over time. The rest comes from recent " +
-                "likes, searches and posts you opened.",
+            "0% is only pixiv's picks, 100% only finds for your taste. The app learns it from all your likes, what you " +
+                "open and save, and This or That. It stays on your phone. Pull Home down to see the change.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        SwitchPref("Mix your tags into Home", "Most-liked tags, searched terms, recent likes, bookmark tags", EnjoyerConfig.homeMixTags) {
-            EnjoyerConfig.homeMixTags = it
+        SwitchPref("Don't repeat posts on Home", "Leaves out posts you've already scrolled past", EnjoyerConfig.homeSkipSeen) {
+            EnjoyerConfig.homeSkipSeen = it
         }
-        SliderPref("Your tags per Home page", "", 0..6, EnjoyerConfig.homeTagsPerPage) {
-            EnjoyerConfig.homeTagsPerPage = it
+        var forgetting by remember { mutableStateOf(false) }
+        SettingsMenuLink(
+            title = { Text("Start learning again") },
+            subtitle = { Text("Forgets your This or That choices and what you opened. Your likes still count") },
+            onClick = { forgetting = true },
+        )
+        if (forgetting) {
+            AlertDialog(
+                onDismissRequest = { forgetting = false },
+                title = { Text("Start learning again?") },
+                text = { Text("Your choices in This or That are forgotten. This can't be undone.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            Taste.forget()
+                            forgetting = false
+                        },
+                    ) { Text("Forget") }
+                },
+                dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Cancel") } },
+            )
         }
-        SliderPref("Works per tag", "", 1..30, EnjoyerConfig.homeWorksPerTag) {
-            EnjoyerConfig.homeWorksPerTag = it
-        }
+        SliderPref("Space: lean towards your most-liked tags", "%", 0..100, EnjoyerConfig.favorMostLiked) { EnjoyerConfig.favorMostLiked = it }
         SliderPref("Space: tags per refresh", "", 5..30, EnjoyerConfig.spaceTagCount) { EnjoyerConfig.spaceTagCount = it }
     }
 }

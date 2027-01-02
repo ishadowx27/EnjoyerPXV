@@ -10,6 +10,7 @@ import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pmf.backend.EnjoyerConfig
 import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.LikedTags
+import top.kagg886.pmf.util.Taste
 
 /**
  * What the Space tab is built from: the tags on the posts you open, plus your starred, removed and blocked tags.
@@ -39,10 +40,10 @@ object SpaceInterests {
     }
 
     /** Called when you open a post (1 point per tag) or like it (3 points). */
-    fun record(illust: Illust, points: Int = 1) = recordTags(
-        illust.tags.map { it.name to it.translatedName },
-        points,
-    )
+    fun record(illust: Illust, points: Int = 1) {
+        Taste.opened(illust)
+        recordTags(illust.tags.map { it.name to it.translatedName }, points)
+    }
 
     /** Called when you search: the words searched join the Space pool. */
     fun recordSearch(words: List<String>) = recordTags(words.map { it to null }, 2)

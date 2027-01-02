@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.runningReduce
 import top.kagg886.pixko.User
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pixko.module.novel.Novel
+import top.kagg886.pmf.util.Taste
 
 private typealias F<T> = (T) -> T
 private typealias FDF<T> = F<Flow<PagingData<T>>>
@@ -35,7 +36,12 @@ val illustRouter = Router<Illust>()
 
 // Only change copies that are not already in the new state, so a like is never counted twice.
 suspend fun Illust.notifyDislike() = illustRouter.push { i -> if (i.id == id && i.isBookMarked) i.copy(isBookMarked = false, totalBookmarks = i.totalBookmarks - 1) else i }
-suspend fun Illust.notifyLike() = illustRouter.push { i -> if (i.id == id && !i.isBookMarked) i.copy(isBookMarked = true, totalBookmarks = i.totalBookmarks + 1) else i }
+suspend fun Illust.notifyLike() {
+    Taste.liked(this)
+    markLiked()
+}
+
+private suspend fun Illust.markLiked() = illustRouter.push { i -> if (i.id == id && !i.isBookMarked) i.copy(isBookMarked = true, totalBookmarks = i.totalBookmarks + 1) else i }
 
 val novelRouter = Router<Novel>()
 val userRouter = Router<User>()

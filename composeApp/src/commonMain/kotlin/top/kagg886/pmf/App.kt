@@ -159,6 +159,12 @@ import top.kagg886.pmf.ui.route.main.follow.FollowViewModel
 import top.kagg886.pmf.ui.route.main.history.HistoryIllustViewModel
 import top.kagg886.pmf.ui.route.main.history.HistoryNovelViewModel
 import top.kagg886.pmf.ui.route.main.later.ViewLaterModel
+import top.kagg886.pmf.ui.route.main.play.DiceRoute
+import top.kagg886.pmf.ui.route.main.play.DiceScreen
+import top.kagg886.pmf.ui.route.main.play.DiceViewModel
+import top.kagg886.pmf.ui.route.main.play.ThisOrThatRoute
+import top.kagg886.pmf.ui.route.main.play.ThisOrThatScreen
+import top.kagg886.pmf.ui.route.main.play.ThisOrThatViewModel
 import top.kagg886.pmf.ui.route.main.profile.ProfileItem
 import top.kagg886.pmf.ui.route.main.profile.ProfileRoute
 import top.kagg886.pmf.ui.route.main.profile.ProfileScreen
@@ -250,6 +256,8 @@ private val config = SavedStateConfiguration {
             subclass(serializer = RankRoute.serializer())
             subclass(serializer = LikedRoute.serializer())
             subclass(serializer = TagSpaceRoute.serializer())
+            subclass(serializer = ThisOrThatRoute.serializer())
+            subclass(serializer = DiceRoute.serializer())
             subclass(serializer = ProfileRoute.serializer())
             subclass(serializer = BookmarkRoute.serializer())
             subclass(serializer = FollowRoute.serializer())
@@ -569,6 +577,11 @@ fun setupEnv() {
                 navigation<RankRoute> { RankScreen() }
                 navigation<LikedRoute> { LikedScreen() }
                 navigation<TagSpaceRoute> { TagSpaceScreen() }
+
+                viewModelOf(::ThisOrThatViewModel)
+                navigation<ThisOrThatRoute> { ThisOrThatScreen() }
+                viewModelOf(::DiceViewModel)
+                navigation<DiceRoute> { DiceScreen() }
 
                 navigation<ProfileRoute> { key -> ProfileScreen(key) }
 
