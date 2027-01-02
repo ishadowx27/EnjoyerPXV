@@ -28,14 +28,28 @@ interface DownloadDao {
     @Update
     suspend fun update(item: DownloadItem)
 
+    /** Commas in [keyWord] separate choices: any of them is enough. */
     @Query(
         """
         SELECT * FROM DownloadItem
         WHERE 
             (:type IS NULL OR meta = :type)
             AND (
-                LOWER(title) LIKE '%' || LOWER(:keyWord) || '%'
-                OR (:searchInData AND LOWER(data) LIKE '%' || LOWER(:keyWord) || '%')
+                TRIM(:keyWord, ' ,') = ''
+                OR EXISTS (
+                    WITH RECURSIVE choices(word, rest) AS (
+                        SELECT '', :keyWord || ','
+                        UNION ALL
+                        SELECT TRIM(SUBSTR(rest, 1, INSTR(rest, ',') - 1)), SUBSTR(rest, INSTR(rest, ',') + 1)
+                        FROM choices WHERE rest <> ''
+                    )
+                    SELECT 1 FROM choices
+                    WHERE word <> ''
+                        AND (
+                            LOWER(title) LIKE '%' || LOWER(word) || '%'
+                            OR (:searchInData AND LOWER(data) LIKE '%' || LOWER(word) || '%')
+                        )
+                )
             )
         ORDER BY createTime DESC
     """,

@@ -16,6 +16,9 @@ object EnjoyerConfig : Settings by SystemConfig.getConfig("enjoyer") {
     var cardSaveButtonColor by long("card_save_button_color", 0L) // 0 = theme color
     var longPressSave by boolean("long_press_save", true)
 
+    // Searching by several selected tags: any of them is enough instead of all.
+    var tagSearchAny by boolean("tag_search_any", false)
+
     // 2.1.0 beta
     var matteThemeApplied by boolean("matte_theme_applied_v21", false)
     var leftHanded by boolean("left_handed", false)

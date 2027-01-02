@@ -56,6 +56,7 @@ import top.kagg886.pmf.ui.util.IllustFetchScreen
 import top.kagg886.pmf.ui.util.IllustFetchSideEffect
 import top.kagg886.pmf.ui.util.NovelFetchScreen
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
+import top.kagg886.pmf.util.SearchWords
 import top.kagg886.pmf.util.stringResource
 
 @Serializable
@@ -105,7 +106,7 @@ fun SearchResultScreen(route: SearchResultRoute) {
                     Text(
                         stringResource(
                             Res.string.search_result_for,
-                            state.keyword.joinToString(" "),
+                            SearchWords.show(state.keyword),
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -173,16 +174,16 @@ fun SearchResultScreen(route: SearchResultRoute) {
     }
 }
 
-/** Edit the searched tags as text: separate them with spaces. */
+/** Edit the searched tags as text: a space means all of them, a comma any of them. */
 @Composable
 private fun EditSearchDialog(route: SearchResultRoute, onDismiss: () -> Unit, onSearch: (SearchResultRoute) -> Unit) {
-    val start = route.keyword.joinToString(" ")
+    val start = SearchWords.show(route.keyword)
     var draft by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
     val byTags = route.target == SearchTarget.EXACT_MATCH_FOR_TAGS || route.target == SearchTarget.PARTIAL_MATCH_FOR_TAGS
     var exact by remember { mutableStateOf(route.target == SearchTarget.EXACT_MATCH_FOR_TAGS) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    val words = draft.text.split(Regex("\\s+")).filter { it.isNotBlank() }.distinct()
+    val words = SearchWords.read(draft.text)
     fun search() {
         if (words.isEmpty()) return
         val target = when {
@@ -200,7 +201,8 @@ private fun EditSearchDialog(route: SearchResultRoute, onDismiss: () -> Unit, on
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    label = { Text("Tags, separated by spaces") },
+                    label = { Text("Tags or words") },
+                    supportingText = { Text("Space: has all of them. Comma: has any of them.") },
                     trailingIcon = {
                         if (draft.text.isNotEmpty()) {
                             IconButton(onClick = { draft = TextFieldValue() }) {

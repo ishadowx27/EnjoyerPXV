@@ -47,6 +47,7 @@ import top.kagg886.pmf.ui.component.Loading
 import top.kagg886.pmf.ui.component.SelectableTagGrid
 import top.kagg886.pmf.ui.route.main.search.v2.components.HistoryItem
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
+import top.kagg886.pmf.util.SearchWords
 import top.kagg886.pmf.util.stringResource
 
 @Serializable
@@ -137,7 +138,7 @@ fun EmptySearchScreen() {
                 } else {
                     // Your 9 most-searched tags, counted over the whole history.
                     val topTags = remember(histories) {
-                        histories.flatMap { it.keyword }
+                        histories.flatMap { SearchWords.words(it.keyword) }
                             .map { it.trim() }
                             .filter { it.isNotEmpty() }
                             .groupingBy { it }
@@ -184,7 +185,7 @@ fun EmptySearchScreen() {
                                     stack += SearchPanelRoute(
                                         sort = item.initialSort,
                                         target = item.initialTarget,
-                                        keyword = item.keyword,
+                                        keyword = SearchWords.toChips(item.keyword),
                                     )
                                 },
                                 item = item,

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -44,7 +45,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
-import top.kagg886.pixko.Tag
 import top.kagg886.pixko.module.illust.get
 import top.kagg886.pixko.module.search.SearchSort
 import top.kagg886.pixko.module.search.SearchTarget
@@ -58,6 +58,7 @@ import top.kagg886.pmf.ui.route.main.search.v2.components.SearchPropertiesPanel
 import top.kagg886.pmf.ui.route.main.series.novel.NovelSeriesRoute
 import top.kagg886.pmf.ui.util.AuthorCard
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
+import top.kagg886.pmf.util.SearchWords
 import top.kagg886.pmf.util.getString
 import top.kagg886.pmf.util.stringResource
 
@@ -119,9 +120,9 @@ fun SearchPanelScreen(route: SearchPanelRoute) {
                         value = state.text,
                         onValueChange = { model.updateText(it) },
                         onSubmit = {
-                            model.selectTag(Tag(it))
-                            model.updateText("")
-                            Chip(it)
+                            val typed = SearchWords.tidy(it).trim().trim(',').trim()
+                            model.addKeyword(typed)
+                            Chip(typed)
                         },
                         leadingIcon = {
                             IconButton(onClick = { stack.removeLastOrNullWorkaround() }) {
@@ -131,11 +132,10 @@ fun SearchPanelScreen(route: SearchPanelRoute) {
                         trailingIcon = {
                             IconButton(
                                 onClick = {
-                                    if (state.keyword.isNotEmpty()) {
-                                        model.navigateToSearchResult(stack)
-                                    }
+                                    model.navigateToSearchResult(stack)
                                 },
-                                enabled = state.keyword.isNotEmpty() && state.panelState !is SearchPanelState.RedirectToPage,
+                                enabled = (state.keyword.isNotEmpty() || state.text.isNotBlank()) &&
+                                    state.panelState !is SearchPanelState.RedirectToPage,
                             ) {
                                 Icon(Icons.Default.Search, null)
                             }
@@ -161,9 +161,9 @@ fun SearchPanelScreen(route: SearchPanelRoute) {
                         trailingIcon = {
                             IconButton(
                                 onClick = {
-                                    if (state.text.isNotEmpty()) {
+                                    if (state.text.isNotBlank()) {
                                         stack += SearchResultRoute(
-                                            listOf(state.text),
+                                            SearchWords.read(state.text),
                                             state.sort,
                                             state.target,
                                         )
@@ -180,6 +180,12 @@ fun SearchPanelScreen(route: SearchPanelRoute) {
         },
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
+            Text(
+                "Separate with commas to find any of them: cat, dog",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             AnimatedContent(state.panelState) { currentState ->
                 when (currentState) {
                     is SearchPanelState.SettingProperties -> {

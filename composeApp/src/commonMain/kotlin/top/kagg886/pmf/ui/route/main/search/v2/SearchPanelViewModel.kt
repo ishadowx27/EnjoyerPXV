@@ -11,6 +11,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.orbitmvi.orbit.Container
 import org.orbitmvi.orbit.ContainerHost
+import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.pixko.Tag
 import top.kagg886.pixko.module.illust.Illust
 import top.kagg886.pixko.module.illust.getIllustDetail
@@ -32,6 +33,7 @@ import top.kagg886.pmf.res.*
 import top.kagg886.pmf.ui.route.main.detail.illust.IllustDetailRoute
 import top.kagg886.pmf.ui.route.main.search.v2.components.TagPropertiesState
 import top.kagg886.pmf.ui.util.container
+import top.kagg886.pmf.util.SearchWords
 import top.kagg886.pmf.util.getString
 import top.kagg886.pmf.util.logger
 
@@ -178,7 +180,9 @@ class SearchPanelViewModel(
         }
 
         try {
-            val result = client.searchTag(query).map {
+            // In "cat, do" it's the last one that's still being typed.
+            val last = SearchWords.tidy(query).substringAfterLast(SearchWords.OR).trim()
+            val result = (if (last.isEmpty()) emptyList() else client.searchTag(last)).map {
                 viewModelScope.async {
                     if (database.blacklistDAO().matchRules(BlackListType.TAG_NAME, it.name)) null else it
                 }
@@ -195,8 +199,21 @@ class SearchPanelViewModel(
         }
     }
 
+    /** A tag that was tapped. While typing choices (cat, do…) it finishes the last one; otherwise it becomes a chip. */
     fun selectTag(tag: Tag) = intent {
-        val updatedKeywords = state.keyword + tag.name
+        val typed = SearchWords.tidy(state.text)
+        if (SearchWords.OR in typed) {
+            reduce { state.copy(text = typed.substringBeforeLast(SearchWords.OR) + "${SearchWords.OR} ${tag.name}") }
+        } else {
+            addChip(tag.name)
+        }
+    }
+
+    /** What was typed, as a chip. */
+    fun addKeyword(word: String) = intent { addChip(word) }
+
+    private suspend fun Syntax<SearchPanelViewState, SearchPanelSideEffect>.addChip(word: String) {
+        val updatedKeywords = state.keyword + word
 
         reduce {
             val newTarget = if (state.target != SearchTarget.PARTIAL_MATCH_FOR_TAGS &&
@@ -245,7 +262,10 @@ class SearchPanelViewModel(
     }
 
     fun navigateToSearchResult(stack: NavBackStack<NavKey>) = intent {
-        val tagInBlackList = state.keyword.map {
+        // What's typed but not yet a chip counts too.
+        val search = SearchWords.fromChips(state.keyword + state.text)
+        if (search.isEmpty()) return@intent
+        val tagInBlackList = SearchWords.words(search).map {
             viewModelScope.async {
                 database.blacklistDAO().matchRules(BlackListType.TAG_NAME, it)
             }
@@ -264,7 +284,7 @@ class SearchPanelViewModel(
         }
 
         stack += SearchResultRoute(
-            state.keyword,
+            search,
             state.sort,
             state.target,
         )

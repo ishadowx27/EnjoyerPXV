@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -15,17 +16,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import top.kagg886.pmf.backend.EnjoyerConfig
+import top.kagg886.pmf.util.SearchWords
 
 /**
  * Tags in a table with visible lines. Tap or hold a tag to select it (it turns the selected-tag color); the round
@@ -79,14 +85,39 @@ fun SelectableTagGrid(
             }
         }
         val any = selected.isNotEmpty()
+        TagMatchChoice(selected)
         Button(
-            onClick = { onSearch(selected.toList()) },
+            onClick = { onSearch(searchFor(selected)) },
             enabled = any,
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(containerColor = searchColor, contentColor = Color.Black),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(EnjoyerConfig.tagSearchButtonHeight.dp),
         ) {
             Text(if (any) "Search by tag(s) (${selected.size})" else "Search by tag(s)")
+        }
+    }
+}
+
+// Kept in memory so the buttons change right away; the setting remembers it.
+private var anyTag by mutableStateOf(EnjoyerConfig.tagSearchAny)
+
+/** The search for the selected tags: posts with all of them or with any of them, as chosen in [TagMatchChoice]. */
+fun searchFor(selected: List<String>): List<String> = if (anyTag && selected.size > 1) SearchWords.anyOf(selected) else selected.toList()
+
+/** With more than one tag selected: should posts have all of them, or is any of them enough? */
+@Composable
+fun TagMatchChoice(selected: List<String>) {
+    if (selected.size < 2) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        for ((any, label) in listOf(false to "All of them", true to "Any of them")) {
+            FilterChip(
+                selected = anyTag == any,
+                onClick = {
+                    anyTag = any
+                    EnjoyerConfig.tagSearchAny = any
+                },
+                label = { Text(label) },
+            )
         }
     }
 }

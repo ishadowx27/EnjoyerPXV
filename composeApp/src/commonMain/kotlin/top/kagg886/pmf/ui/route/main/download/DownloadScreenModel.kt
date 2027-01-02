@@ -696,7 +696,7 @@ class DownloadScreenModel : ContainerHost<DownloadScreenState, DownloadScreenSid
         val data = DownloadScreenState.Loaded(
             data = Pager(
                 config = PagingConfig(pageSize = 30),
-                pagingSourceFactory = { database.downloadDAO().query(keyWord, searchInData, type) },
+                pagingSourceFactory = { database.downloadDAO().query(SearchWords.tidy(keyWord), searchInData, type) },
             ).flow,
             keyword = keyWord,
             searchInData = searchInData,

@@ -22,6 +22,7 @@ import top.kagg886.pmf.ui.util.flowOf
 import top.kagg886.pmf.ui.util.page
 import top.kagg886.pmf.util.BlockList
 import top.kagg886.pmf.util.LikedTags
+import top.kagg886.pmf.util.SearchWords
 import top.kagg886.pmf.util.logger
 
 /**
@@ -109,7 +110,7 @@ class RecommendIllustViewModel : IllustFetchViewModel() {
         val searchedTerms = async {
             runCatching {
                 database.searchHistoryDAO().allFlow().first()
-                    .map { it.keyword.joinToString(" ").trim() }
+                    .flatMap { SearchWords.options(it.keyword) }
                     .filter { it.isNotEmpty() }
                     .groupingBy { it }
                     .eachCount()

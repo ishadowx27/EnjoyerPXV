@@ -205,6 +205,7 @@ private fun DownloadContent(model: DownloadScreenModel, state: DownloadScreenSta
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text(stringResource(Res.string.keyword)) },
                             placeholder = { Text(stringResource(Res.string.please_input_keyword)) },
+                            supportingText = { Text("Comma: any of them, like cat, dog") },
                             singleLine = true,
                         )
 

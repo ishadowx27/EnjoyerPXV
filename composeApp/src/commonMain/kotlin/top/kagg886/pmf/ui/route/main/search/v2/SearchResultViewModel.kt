@@ -20,6 +20,7 @@ import top.kagg886.pmf.ui.util.AuthorFetchViewModel
 import top.kagg886.pmf.ui.util.IllustFetchViewModel
 import top.kagg886.pmf.ui.util.NovelFetchViewModel
 import top.kagg886.pmf.ui.util.container
+import top.kagg886.pmf.util.SearchWords
 
 class SearchResultViewModel(
     private val keyword: List<String>,
@@ -49,7 +50,7 @@ class SearchResultViewModel(
 
     private fun saveHistoryIfConfigOn(tag: List<String>, sort: SearchSort, target: SearchTarget) {
         // Searched words feed the Space tab.
-        runCatching { SpaceInterests.recordSearch(tag) }
+        runCatching { SpaceInterests.recordSearch(SearchWords.words(tag)) }
         if (!AppConfig.recordSearchHistory) {
             return
         }
@@ -69,35 +70,35 @@ class SearchResultViewModel(
         sort: SearchSort,
         target: SearchTarget,
     ): Triple<IllustFetchViewModel?, NovelFetchViewModel?, AuthorFetchViewModel?> {
-        val allText = keyWord.joinToString(" ")
+        val options = SearchWords.options(keyWord)
         var illustRepo: IllustFetchViewModel? = null
         var novelRepo: NovelFetchViewModel? = null
         var authorRepo: AuthorFetchViewModel? = null
 
         when (target) {
             SearchTarget.EXACT_MATCH_FOR_TAGS -> {
-                illustRepo = SearchResultIllustModel(allText, target, sort)
-                novelRepo = SearchResultNovelModel(allText, target, sort)
-                authorRepo = SearchResultUserModel(allText)
+                illustRepo = SearchResultIllustModel(options, target, sort)
+                novelRepo = SearchResultNovelModel(options, target, sort)
+                authorRepo = SearchResultUserModel(options)
             }
 
             SearchTarget.PARTIAL_MATCH_FOR_TAGS -> {
-                illustRepo = SearchResultIllustModel(allText, target, sort)
-                novelRepo = SearchResultNovelModel(allText, target, sort)
-                authorRepo = SearchResultUserModel(allText)
+                illustRepo = SearchResultIllustModel(options, target, sort)
+                novelRepo = SearchResultNovelModel(options, target, sort)
+                authorRepo = SearchResultUserModel(options)
             }
 
             SearchTarget.TITLE_AND_CAPTION -> {
-                illustRepo = SearchResultIllustModel(allText, target, sort)
-                authorRepo = SearchResultUserModel(allText)
+                illustRepo = SearchResultIllustModel(options, target, sort)
+                authorRepo = SearchResultUserModel(options)
             }
 
             SearchTarget.TEXT -> {
-                novelRepo = SearchResultNovelModel(allText, target, sort)
+                novelRepo = SearchResultNovelModel(options, target, sort)
             }
 
             SearchTarget.KEYWORD -> {
-                novelRepo = SearchResultNovelModel(allText, target, sort)
+                novelRepo = SearchResultNovelModel(options, target, sort)
             }
         }
 

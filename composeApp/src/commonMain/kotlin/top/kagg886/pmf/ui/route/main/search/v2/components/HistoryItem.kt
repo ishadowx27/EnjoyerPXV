@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import top.kagg886.pmf.backend.database.dao.SearchHistory
 import top.kagg886.pmf.ui.route.main.search.v2.toDisplayString
+import top.kagg886.pmf.util.SearchWords
 
 @Composable
 fun HistoryItem(
@@ -22,7 +23,7 @@ fun HistoryItem(
     ListItem(
         modifier = modifier.clickable(onClick = onHistoryClicked),
         overlineContent = {
-            Text(item.keyword.joinToString())
+            Text(SearchWords.show(item.keyword))
         },
         trailingContent = {
             IconButton(onClick = onHistoryDelete) {

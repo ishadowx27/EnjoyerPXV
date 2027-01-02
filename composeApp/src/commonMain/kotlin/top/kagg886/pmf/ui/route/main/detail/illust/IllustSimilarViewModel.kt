@@ -26,11 +26,11 @@ import top.kagg886.pmf.ui.util.next
 import top.kagg886.pmf.ui.util.page
 import top.kagg886.pmf.util.PostTag
 import top.kagg886.pmf.util.PostTopic
-import top.kagg886.pmf.util.WantedWord
+import top.kagg886.pmf.util.WantedChoice
 import top.kagg886.pmf.util.htmlToPlainText
 import top.kagg886.pmf.util.japaneseFor
 
-/** Words every similar post must have in its tags, title or description. */
+/** Words every similar post must have in its tags, title or description; for one with commas, any of its parts is enough. */
 class SimilarWords(val words: List<String>)
 
 /**
@@ -48,7 +48,7 @@ class IllustSimilarViewModel(
 ) : IllustFetchViewModel() {
     private var topic: PostTopic? = null
     private var related: IllustResult? = null
-    private var wanted: List<WantedWord> = emptyList()
+    private var wanted: List<WantedChoice> = emptyList()
 
     /** How close a post must be to be shown; lowered only when too few are. */
     private var closeEnough = LEVELS.first()
@@ -77,7 +77,7 @@ class IllustSimilarViewModel(
         val similar = async { attempt { client.getRelatedIllust(illust) } }
         val asked = async {
             words.words.map { word ->
-                WantedWord.of(
+                WantedChoice.of(
                     word,
                     suggest = { attempt { client.searchTag(it) }.orEmpty().map { tag -> PostTag(tag.name, tag.translatedName) } },
                     translate = ::japaneseFor,
@@ -207,9 +207,7 @@ class IllustSimilarViewModel(
         // One tag plus the words: more would leave nothing.
         val subjects = searches.filter { it in about.main || it in about.words }.ifEmpty { about.main.take(2) }
         subjects.flatMap { subject ->
-            (0 until ways).map { i ->
-                (listOf(subject) + wanted.map { it.searches.getOrElse(i) { _ -> it.searches.first() } }).joinToString(" ")
-            }
+            WantedChoice.searches(wanted, ways).map { "$subject $it" }
         }.distinct()
     }
 

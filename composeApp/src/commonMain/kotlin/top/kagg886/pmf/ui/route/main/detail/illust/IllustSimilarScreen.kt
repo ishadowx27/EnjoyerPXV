@@ -45,6 +45,7 @@ import top.kagg886.pmf.ui.component.HomeButton
 import top.kagg886.pmf.ui.util.IllustFetchScreen
 import top.kagg886.pmf.ui.util.IllustFetchSideEffect
 import top.kagg886.pmf.ui.util.removeLastOrNullWorkaround
+import top.kagg886.pmf.util.SearchWords
 import top.kagg886.pmf.util.stringResource
 
 @Serializable
@@ -112,7 +113,7 @@ fun IllustSimilarScreen(route: IllustSimilarRoute) {
                 key(similarModel) {
                     IllustFetchScreen(
                         model = similarModel,
-                        emptyText = if (words.isEmpty()) null else "No similar posts with ${words.joinToString(" + ")}",
+                        emptyText = if (words.isEmpty()) null else "No similar posts with ${words.joinToString(" and ") { it.replace(", ", " or ") }}",
                     )
                 }
             }
@@ -126,7 +127,7 @@ private fun WordFilter(words: List<String>, onChange: (List<String>) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
     val add = {
-        val word = text.trim()
+        val word = SearchWords.show(SearchWords.read(text))
         if (word.isNotEmpty()) {
             if (words.none { it.equals(word, true) }) onChange(words + word)
             text = ""
@@ -136,7 +137,8 @@ private fun WordFilter(words: List<String>, onChange: (List<String>) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = { text = it.replace("\n", " ") },
-        placeholder = { Text("Only show posts with… (a word or tag)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = { Text("Only posts with… (a word or tag)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingText = { Text("Comma: any of them (cat, dog). Add one by one: all of them.") },
         trailingIcon = {
             IconButton(onClick = add, enabled = text.isNotBlank()) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = "Add word")

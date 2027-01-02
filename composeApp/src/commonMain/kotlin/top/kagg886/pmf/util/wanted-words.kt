@@ -1,5 +1,31 @@
 package top.kagg886.pmf.util
 
+/** What a post has to have: any one of [options]. "male, elf" has two, a plain word just itself. */
+class WantedChoice(val options: List<WantedWord>) {
+    fun matches(text: String): Boolean = options.any { it.matches(text) }
+
+    companion object {
+        /** Reads [typed], in which commas separate the options. See [WantedWord.of]. */
+        suspend fun of(typed: String, suggest: suspend (String) -> List<PostTag>, translate: suspend (String) -> String?): WantedChoice = WantedChoice(
+            SearchWords.options(SearchWords.read(typed)).map { WantedWord.of(it, suggest, translate) },
+        )
+
+        /**
+         * Searches that together cover [wanted]: one word from each, in every combination, with up to [ways] spellings.
+         * Every option is in there at least once; beyond that there are no more than [ways].
+         */
+        fun searches(wanted: List<WantedChoice>, ways: Int): List<String> {
+            fun combine(way: Int) = wanted.fold(listOf("")) { made, choice ->
+                made.flatMap { start -> choice.options.map { "$start ${it.searches.getOrElse(way) { _ -> it.searches.first() }}".trim() } }
+            }
+            val first = combine(0).distinct().take(MOST)
+            return (first + (1 until ways).flatMap { combine(it) }).distinct().take(maxOf(ways, first.size))
+        }
+
+        private const val MOST = 12
+    }
+}
+
 /**
  * A word a post has to have in its tags, title or description. Pixiv is mostly written in Japanese, so [spellings] also
  * holds the word's Japanese forms, best one for searching first.

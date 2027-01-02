@@ -2,6 +2,18 @@
 
 Every change can be tuned in **Settings → EnjoyerPXV**.
 
+## v2.8.2-beta
+
+**Any of them: use commas**
+- **One rule for every search:** a comma means any of them, a space means all of them. `cat, dog` finds posts with either one; `girl cat, girl dog` finds girls with a cat or a dog.
+- **Similar posts:** type `term1, term2, term3` to see posts that have at least one of them in their tags, title or description. Words added one by one still all have to match.
+- **Search and the edit pencil:** with commas, titles and descriptions are searched too, and everything comes as one list in the right order without doubles. With "Whole tags only" it stays with the tags.
+- **Selected tags:** select two or more tags on a post or under Most searched, and choose **All of them** or **Any of them**. The app remembers your choice.
+- **Also in** novel and user results, and in the search of your downloads.
+
+**Small things**
+- The search button also uses what you've typed but not yet added as a tag.
+
 ## v2.8.1-beta
 
 **Save to a server**

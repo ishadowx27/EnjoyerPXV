@@ -99,6 +99,7 @@ import top.kagg886.pmf.ui.component.PostActionsDialog
 import top.kagg886.pmf.ui.component.RatingFilter
 import top.kagg886.pmf.ui.component.RatingFilterBar
 import top.kagg886.pmf.ui.component.SelectTextButton
+import top.kagg886.pmf.ui.component.TagMatchChoice
 import top.kagg886.pmf.ui.component.dialog.TagFavoriteDialog
 import top.kagg886.pmf.ui.component.icon.Copy
 import top.kagg886.pmf.ui.component.icon.Download
@@ -106,6 +107,7 @@ import top.kagg886.pmf.ui.component.icon.Save
 import top.kagg886.pmf.ui.component.icon.View
 import top.kagg886.pmf.ui.component.scroll.VerticalScrollbar
 import top.kagg886.pmf.ui.component.scroll.rememberScrollbarAdapter
+import top.kagg886.pmf.ui.component.searchFor
 import top.kagg886.pmf.ui.component.selectArea
 import top.kagg886.pmf.ui.component.thumbnail
 import top.kagg886.pmf.ui.component.translateDrawnArea
@@ -940,7 +942,7 @@ private fun StatCell(
 
 /**
  * Tags in a table with visible lines. Tap a tag to select it (it turns light blue); the round button below then
- * searches for every selected tag together. Hold a tag to favorite it: it gets a star on every post that has it, and
+ * searches for all of the selected tags together, or for any of them. Hold a tag to favorite it: it gets a star on every post that has it, and
  * it is always in Space. Hold it again to unfavorite it.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -1024,12 +1026,13 @@ private fun TagTable(illust: Illust, onBlock: (Tag) -> Unit) {
                 }
             }
         }
+        TagMatchChoice(selected)
         Spacer(Modifier.height(12.dp))
         val any = selected.isNotEmpty()
         Button(
             onClick = {
                 stack += SearchResultRoute(
-                    keyword = selected.toList(),
+                    keyword = searchFor(selected),
                     sort = SearchSort.DATE_DESC,
                     target = SearchTarget.PARTIAL_MATCH_FOR_TAGS,
                 )
